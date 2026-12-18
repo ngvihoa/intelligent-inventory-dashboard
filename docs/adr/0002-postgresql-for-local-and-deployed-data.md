@@ -1,0 +1,3 @@
+# Use PostgreSQL in every environment
+
+Inventory, dealership memberships, and action history are relational data with tenant boundaries and concurrent users. Use PostgreSQL for local development through Docker Compose as well as deployment, with versioned migrations and seeded demo data. This avoids a SQLite-to-PostgreSQL migration during the challenge and lets local runs exercise the intended database behavior. The trade-off is a database container and its startup/readiness setup; document a single clone-and-run path. Use application authorization on every request and scope reads and writes through the manager's dealership memberships; consider PostgreSQL row-level security only if later security requirements justify the additional policy layer.
