@@ -1,12 +1,13 @@
 import { Migrator } from "kysely/migration";
 import { db } from "./index";
 import * as initial from "./migrations/001_initial";
+import * as auth from "./migrations/002_auth";
 
 const migrator = new Migrator({
 	db,
 	provider: {
 		async getMigrations() {
-			return { "001_initial": initial };
+			return { "001_initial": initial, "002_auth": auth };
 		},
 	},
 });
