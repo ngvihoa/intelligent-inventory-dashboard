@@ -1,11 +1,13 @@
 import { authPool } from "@inventory/database";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { managerAuth } from "./manager.server";
+import { createManagerService } from "./service.server";
 
 const origin = "http://localhost:3000";
 const email = "linh.nguyen@example.test";
 const deliver = vi.fn(async (_email: string, _otp: string) => {});
-const handle = managerAuth(deliver);
+const service = createManagerService(deliver);
+const handle = managerAuth(() => service);
 function call(body?: object, cookie = "", handler = handle) {
 	return handler(
 		new Request(`${origin}/api/auth`, {
@@ -90,7 +92,15 @@ it("locks out after three incorrect attempts", async () => {
 });
 it("limits sends across instances", async () => {
 	for (let index = 0; index < 3; index++) await issue();
-	expect((await call(send, "", managerAuth(deliver))).status).toBe(429);
+	expect(
+		(
+			await call(
+				send,
+				"",
+				managerAuth(() => createManagerService(deliver)),
+			)
+		).status,
+	).toBe(429);
 	expect(deliver).toHaveBeenCalledTimes(3);
 });
 it("logs delivery failure without secrets", async () => {
@@ -105,6 +115,26 @@ it("logs delivery failure without secrets", async () => {
 			requestId: response.headers.get("x-request-id"),
 		});
 		expect(JSON.stringify(log.mock.calls)).not.toContain("sensitive");
+	} finally {
+		log.mockRestore();
+	}
+});
+it.each([
+	400, 500,
+])("logs logout failure %i without treating it as an OTP error", async (status) => {
+	const log = vi.spyOn(console, "error").mockImplementation(() => {});
+	try {
+		const handler = managerAuth(() => ({
+			...service,
+			logout: async () => new Response(null, { status }),
+		}));
+		const response = await call({ action: "logout" }, "", handler);
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual({ error: "unavailable" });
+		expect(log).toHaveBeenCalledWith({
+			event: "auth.request_failed",
+			requestId: response.headers.get("x-request-id"),
+		});
 	} finally {
 		log.mockRestore();
 	}

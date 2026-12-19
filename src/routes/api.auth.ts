@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { managerAuth } from "../auth/manager.server";
 
-let handle: ReturnType<typeof managerAuth> | undefined;
+const handle = managerAuth();
 function authenticate({ request }: { request: Request }) {
-	handle ??= managerAuth();
 	return handle(request);
 }
 

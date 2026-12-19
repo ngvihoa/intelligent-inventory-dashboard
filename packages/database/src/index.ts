@@ -18,13 +18,17 @@ export async function checkDatabaseConnection(): Promise<void> {
 	await sql`select 1`.execute(db);
 }
 
-export async function reserveOtpSend(emailHash: string) {
+export async function reserveOtpSend(
+	emailHash: string,
+	limit: { max: number; windowSeconds: number },
+) {
+	const expired = sql`otp_sends.started_at <= now() - make_interval(secs => ${limit.windowSeconds})`;
 	const result = await sql`
  insert into otp_sends (email_hash) values (${emailHash})
  on conflict (email_hash) do update set
- sends = case when otp_sends.started_at <= now() - interval '1 minute' then 1 else otp_sends.sends + 1 end,
- started_at = greatest(otp_sends.started_at, case when otp_sends.started_at <= now() - interval '1 minute' then now() else otp_sends.started_at end)
- where otp_sends.sends < 3 or otp_sends.started_at <= now() - interval '1 minute'
+ sends = case when ${expired} then 1 else otp_sends.sends + 1 end,
+ started_at = case when ${expired} then now() else otp_sends.started_at end
+ where otp_sends.sends < ${limit.max} or ${expired}
  returning sends`.execute(db);
 	return result.rows.length === 1;
 }
