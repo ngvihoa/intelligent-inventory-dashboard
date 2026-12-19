@@ -51,7 +51,7 @@ The database package owns versioned Kysely migrations in `packages/database/src/
 ## Health endpoints
 
 - `GET /api/health` reports application liveness.
-- `GET /api/ready` checks PostgreSQL and returns HTTP 503 if the database is unavailable.
+- `GET /api/ready` returns HTTP 503 if PostgreSQL is unavailable or authentication configuration is invalid. It does not probe SMTP delivery.
 
 ## Quality scripts
 
