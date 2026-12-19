@@ -46,3 +46,73 @@ it.each([
 		}),
 	).rejects.toMatchObject({ code });
 });
+
+import { listInventory } from "./query.server";
+
+const both = { id: id(21) };
+const now = new Date("2026-12-30T17:00:00Z");
+it("denies a forged scope even when filters match no rows", async () => {
+	await expect(
+		listInventory(manager, { dealershipId: district7, status: "sold" }, now),
+	).rejects.toThrow(DealershipAccessDenied);
+	const result = await listInventory(manager, { dealershipId: canTho }, now);
+	expect(result.vehicles.map((v) => v.stockNumber)).toEqual(["CT-2001"]);
+});
+it("pages oldest first without multiplying vehicles with two photos", async () => {
+	const input = { dealershipId: district7, pageSize: 1 };
+	const first = await listInventory(both, input, now);
+	expect(first).toMatchObject({
+		hasNextPage: true,
+		vehicles: [{ stockNumber: "Q7-1001", missingPhotos: null }],
+	});
+	const second = await listInventory(both, { ...input, page: 2 }, now);
+	expect(second).toMatchObject({
+		hasNextPage: false,
+		vehicles: [
+			{
+				stockNumber: "Q7-1002",
+				missingPhotos: { reason: "No listing photos" },
+			},
+		],
+	});
+});
+it("combines catalog, status and photo filters before limiting", async () => {
+	const input = {
+		dealershipId: district7,
+		pageSize: 1,
+		makeId: id(31),
+		modelId: id(42),
+		status: "in_stock",
+		missingPhotosOnly: true,
+	};
+	expect((await listInventory(both, input, now)).vehicles).toMatchObject([
+		{ model: "Corolla" },
+	]);
+	for (const filter of [
+		{ status: "sold" },
+		{ makeId: id(32) },
+		{ modelId: id(41) },
+		{ agingOnly: true },
+	]) {
+		expect(
+			(await listInventory(both, { ...input, ...filter }, now)).vehicles,
+		).toEqual([]);
+	}
+});
+it("uses the same local cutoff for SQL filtering and signal reasons", async () => {
+	const input = { dealershipId: district7, agingOnly: true };
+	const at = (time: string) => listInventory(both, input, new Date(time));
+	expect((await at("2026-11-30T16:59:59Z")).vehicles).toEqual([]);
+	expect((await at("2026-11-30T17:00:00Z")).vehicles).toMatchObject([
+		{ aging: { reason: "In stock 91 days" } },
+	]);
+});
+it.each([
+	{ page: 0 },
+	{ pageSize: 101 },
+	{ page: 1.5 },
+])("rejects invalid pagination %o", async (pagination) => {
+	await expect(
+		listInventory(both, { dealershipId: district7, ...pagination }, now),
+	).rejects.toThrow(RangeError);
+});
