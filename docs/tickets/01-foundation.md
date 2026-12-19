@@ -1,6 +1,6 @@
 # 01 — Runnable application foundation and local services
 
-**Status:** Draft; requires ticket-plan approval.  
+**Status:** Implemented on `main`; acceptance verified on Windows. EOL is normalized to LF across operating systems.
 **Source spec:** `docs/spec.md` — architecture, reliability, testing tools, fresh-clone acceptance.  
 **Blocks:** 02, 03.
 

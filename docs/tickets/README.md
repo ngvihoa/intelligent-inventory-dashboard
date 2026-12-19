@@ -1,8 +1,8 @@
 # Ticket plan — Intelligent Inventory Dashboard
 
-**Status:** Draft for separate user approval; not approved for implementation.
-**Source:** `docs/spec.md` (updated draft; requires approval before implementation).
-**Repository baseline:** `399ec8b6c435518b800db04950b084f0a857f4bf`.
+**Status:** Approved by the user on 2026-12-19; implementation is underway.
+**Source:** Approved Scenario B scope in `docs/spec.md`, with the settled database design in `docs/database-design.md`.
+**Implementation baseline:** `606d0a5` (Foundation and database design merged to `main`).
 
 ## Dependency graph
 
@@ -48,4 +48,4 @@ QA happens inside every ticket: its acceptance evidence must be produced before 
 
 ## Approval boundary
 
-This plan requires its own approval. The approved spec does not approve this division or dependency graph. No tickets are published to GitHub and no implementation is authorized by this draft. Once approved, capture the exact plan file hash and approval in T3 task state before implementation; the repository currently lacks `.t3-workflow/project.json`, so task-state recording is unavailable until configured.
+The user approved this ticket plan separately from the product spec on 2026-12-19. GitHub issues #1–#8 track the approved work. Ticket #1's Foundation and database design are merged to `main`; its issue remains open until acceptance evidence is complete. Follow the dependency graph and acceptance evidence before marking dependent tickets complete.

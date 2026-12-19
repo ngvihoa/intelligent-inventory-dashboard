@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { checkDatabaseConnection } from "@inventory/database";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/ready")({
 	server: {
