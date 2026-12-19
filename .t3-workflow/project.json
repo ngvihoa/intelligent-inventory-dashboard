@@ -29,8 +29,8 @@
     "notifications": []
   },
   "ship": {
-    "action": "push",
-    "target": "origin/main",
+    "action": "merge",
+    "target": "PR #10 then PR #11 in dependency order",
     "command": ""
   },
   "maintenance": {

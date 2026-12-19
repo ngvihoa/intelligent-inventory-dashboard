@@ -4,6 +4,8 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+!.env.example
 .nitro
 .tanstack
 .wrangler
@@ -12,3 +14,7 @@ dist-ssr
 __unconfig*
 todos.json
 .t3-workflow/local/
+/research/
+coverage/
+playwright-report/
+test-results/
