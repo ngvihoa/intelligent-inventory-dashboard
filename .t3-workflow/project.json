@@ -19,8 +19,8 @@
   "qa": [],
   "capabilities": {
     "github": {
-      "status": "unavailable",
-      "evidence": "Git remote is configured; authenticated GitHub issue API access has not yet been verified."
+      "status": "verified",
+      "evidence": "2026-12-19: authenticated as ngvihoa using the host Git credential helper; successfully pushed origin/main and created GitHub Issues #1–#8."
     }
   },
   "permissions": {
