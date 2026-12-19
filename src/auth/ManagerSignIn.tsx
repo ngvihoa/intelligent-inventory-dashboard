@@ -7,15 +7,18 @@ async function session() {
 }
 
 export function ManagerSignIn() {
-	const [manager, setManager] = useState<string>();
+	const [manager, setManager] = useState<string | null>();
 	const [email, setEmail] = useState("");
 	const [busy, setBusy] = useState(true);
 	const [error, setError] = useState("");
 	const unavailable = "Sign-in is unavailable. Please try again.";
 	useEffect(() => {
 		session()
-			.then(setManager)
-			.catch(() => setError(unavailable))
+			.then((name) => setManager(name ?? null))
+			.catch(() => {
+				setManager(null);
+				setError(unavailable);
+			})
 			.finally(() => setBusy(false));
 	}, []);
 
@@ -32,24 +35,28 @@ export function ManagerSignIn() {
 					manager
 						? { action }
 						: email
-							? { action, email, code: form.get("code") }
+							? { action, email, code: String(form.get("code") ?? "").trim() }
 							: { action, email: address },
 				),
 			});
 			if (!response.ok) {
 				setError(
-					response.status === 429
-						? "Too many requests. Wait a minute and try again."
-						: response.status === 401
-							? "Invalid or expired code. Try again or request a new code."
-							: unavailable,
+					response.status === 400
+						? email
+							? "Enter a six-digit code."
+							: "Enter a valid work email address."
+						: response.status === 429
+							? "Too many requests. Wait a minute and try again."
+							: response.status === 401
+								? "Invalid or expired code. Try again or request a new code."
+								: unavailable,
 				);
 				return;
 			}
 			if (action === "send") setEmail(address);
 			else {
 				setEmail("");
-				setManager(await session());
+				setManager((await session()) ?? null);
 			}
 		} catch {
 			setError(unavailable);
@@ -58,6 +65,7 @@ export function ManagerSignIn() {
 		}
 	}
 
+	if (manager === undefined) return <output>Checking session…</output>;
 	return (
 		<form
 			className="max-w-md space-y-4"
@@ -85,6 +93,10 @@ export function ManagerSignIn() {
 								autoComplete="one-time-code"
 								inputMode="numeric"
 								pattern="[0-9]{6}"
+								title="Enter six digits"
+								onInput={(event) => {
+									event.currentTarget.value = event.currentTarget.value.trim();
+								}}
 								required
 							/>
 						</label>
@@ -102,7 +114,11 @@ export function ManagerSignIn() {
 						/>
 					</label>
 				))}
-			{error && <p role="alert">{error}</p>}
+			{error && (
+				<p className="text-destructive" role="alert">
+					{error}
+				</p>
+			)}
 			<button
 				className="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
 				disabled={busy}

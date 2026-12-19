@@ -25,7 +25,10 @@ const input = z.discriminatedUnion("action", [
 	z.strictObject({
 		action: z.literal("verify"),
 		email,
-		code: z.string().regex(/^\d{6}$/),
+		code: z
+			.string()
+			.trim()
+			.regex(/^\d{6}$/),
 	}),
 	z.strictObject({ action: z.literal("logout") }),
 ]);
