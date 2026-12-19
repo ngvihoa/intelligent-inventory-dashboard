@@ -49,7 +49,7 @@ Dealership managers need a clear view of stock that may need attention and a way
 
 - Use database constraints and transactions for membership integrity and action-history writes.
 - Paginate inventory results and apply dealership scope and filters in database queries. Avoid loading an entire dealership inventory into the browser.
-- Derive aging from a documented business-date rule and make the 90-day boundary testable; keep timezone handling explicit.
+- Count calendar days from stocked_on (day zero) to the current date in the dealership timezone. A vehicle becomes aging at local midnight on day 91, regardless of daylight saving changes.
 - Validate all request inputs at the API boundary, return documented errors, and deny access by default.
 - Emit structured server logs with request correlation identifiers. Include health/readiness checks for application and database connectivity, and log auth delivery failures without logging sign-in tokens.
 - Keep domain rules independent of transport and persistence details where practical, and organize code around inventory, dealership access, authentication, and proposed actions.

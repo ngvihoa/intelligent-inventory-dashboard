@@ -32,3 +32,4 @@ export async function reserveOtpSend(
  returning sends`.execute(db);
 	return result.rows.length === 1;
 }
+export { sql };

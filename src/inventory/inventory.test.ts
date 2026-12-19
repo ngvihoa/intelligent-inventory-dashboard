@@ -1,0 +1,118 @@
+import { db } from "@inventory/database";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import {
+	DealershipAccessDenied,
+	listDealerships,
+	requireDealership,
+} from "./access.server";
+
+const id = (suffix: number) => `00000000-0000-4000-8000-0000000000${suffix}`;
+const manager = { id: id(22) };
+const district7 = id(11);
+const canTho = id(12);
+
+beforeAll(() => {
+	if (
+		process.env.DATABASE_URL !==
+		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
+	)
+		throw Error("Use local inventory_test only");
+});
+afterAll(() => db.destroy());
+
+it("lists only assigned dealerships and rejects a substituted dealership ID", async () => {
+	expect((await listDealerships(manager)).map((d) => d.id)).toEqual([canTho]);
+	expect(await listDealerships({ id: id(21) })).toHaveLength(2);
+	await expect(requireDealership(manager, canTho)).resolves.toMatchObject({
+		id: canTho,
+	});
+	await expect(requireDealership(manager, district7)).rejects.toThrow(
+		DealershipAccessDenied,
+	);
+});
+
+it.each([
+	[22, 12, "23505"],
+	[99, 12, "23503"],
+	[22, 99, "23503"],
+] as const)("rejects invalid membership %i / %i", async (managerId, dealerId, code) => {
+	await expect(
+		db.transaction().execute(async (trx) => {
+			await trx
+				.insertInto("dealership_memberships")
+				.values({ manager_id: id(managerId), dealership_id: id(dealerId) })
+				.execute();
+			throw Error("Unexpected membership accepted");
+		}),
+	).rejects.toMatchObject({ code });
+});
+
+import { listInventory } from "./query.server";
+
+const both = { id: id(21) };
+const now = new Date("2026-12-30T17:00:00Z");
+it("denies a forged scope even when filters match no rows", async () => {
+	await expect(
+		listInventory(manager, { dealershipId: district7, status: "sold" }, now),
+	).rejects.toThrow(DealershipAccessDenied);
+	const result = await listInventory(manager, { dealershipId: canTho }, now);
+	expect(result.vehicles.map((v) => v.stockNumber)).toEqual(["CT-2001"]);
+});
+it("pages oldest first without multiplying vehicles with two photos", async () => {
+	const input = { dealershipId: district7, pageSize: 1 };
+	const first = await listInventory(both, input, now);
+	expect(first).toMatchObject({
+		hasNextPage: true,
+		vehicles: [{ stockNumber: "Q7-1001", missingPhotos: null }],
+	});
+	const second = await listInventory(both, { ...input, page: 2 }, now);
+	expect(second).toMatchObject({
+		hasNextPage: false,
+		vehicles: [
+			{
+				stockNumber: "Q7-1002",
+				missingPhotos: { reason: "No listing photos" },
+			},
+		],
+	});
+});
+it("combines catalog, status and photo filters before limiting", async () => {
+	const input = {
+		dealershipId: district7,
+		pageSize: 1,
+		makeId: id(31),
+		modelId: id(42),
+		status: "in_stock",
+		missingPhotosOnly: true,
+	};
+	expect((await listInventory(both, input, now)).vehicles).toMatchObject([
+		{ model: "Corolla" },
+	]);
+	for (const filter of [
+		{ status: "sold" },
+		{ makeId: id(32) },
+		{ modelId: id(41) },
+		{ agingOnly: true },
+	]) {
+		expect(
+			(await listInventory(both, { ...input, ...filter }, now)).vehicles,
+		).toEqual([]);
+	}
+});
+it("uses the same local cutoff for SQL filtering and signal reasons", async () => {
+	const input = { dealershipId: district7, agingOnly: true };
+	const at = (time: string) => listInventory(both, input, new Date(time));
+	expect((await at("2026-11-30T16:59:59Z")).vehicles).toEqual([]);
+	expect((await at("2026-11-30T17:00:00Z")).vehicles).toMatchObject([
+		{ aging: { reason: "In stock 91 days" } },
+	]);
+});
+it.each([
+	{ page: 0 },
+	{ pageSize: 101 },
+	{ page: 1.5 },
+])("rejects invalid pagination %o", async (pagination) => {
+	await expect(
+		listInventory(both, { dealershipId: district7, ...pagination }, now),
+	).rejects.toThrow(RangeError);
+});
