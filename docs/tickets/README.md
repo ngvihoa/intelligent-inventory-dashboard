@@ -1,7 +1,7 @@
 # Ticket plan — Intelligent Inventory Dashboard
 
 **Status:** Draft for separate user approval; not approved for implementation.
-**Source:** `docs/spec.md` (approved product scope; unchanged).
+**Source:** `docs/spec.md` (updated draft; requires approval before implementation).
 **Repository baseline:** `399ec8b6c435518b800db04950b084f0a857f4bf`.
 
 ## Dependency graph
@@ -38,7 +38,7 @@ QA happens inside every ticket: its acceptance evidence must be produced before 
 | ID | Outcome | Blocked by | Ticket |
 |---|---|---|---|
 | 01 | Runnable monorepo foundation, PostgreSQL, migrations and deterministic demo data | — | [01-foundation.md](01-foundation.md) |
-| 02 | Provisioned manager can authenticate through one-time email link | 01 | [02-authentication.md](02-authentication.md) |
+| 02 | Provisioned manager can authenticate through one-time email OTP | 01 | [02-authentication.md](02-authentication.md) |
 | 03 | Membership-scoped inventory rules and explainable actionable signals | 01 | [03-inventory-domain.md](03-inventory-domain.md) |
 | 04 | Typed, documented inventory API enforcing manager scope | 02, 03 | [04-inventory-api.md](04-inventory-api.md) |
 | 05 | Manager can browse, filter and paginate dealership inventory | 04 | [05-inventory-review.md](05-inventory-review.md) |

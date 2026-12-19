@@ -13,7 +13,7 @@ An individual vehicle-retail location within a dealer group.
 _Avoid_: Store, branch, tenant
 
 **Manager**:
-A human user who reviews inventory and records dealership decisions.
+A human user who reviews inventory and records dealership decisions. In this application, the authenticated identity is the Manager; dealership access comes only from Dealership Membership.
 _Avoid_: Account, user, when referring to the person rather than the login identity
 
 **Dealership Membership**:
@@ -25,6 +25,22 @@ _Avoid_: Assignment, dealership user
 **Vehicle**:
 A vehicle listed in a dealership's inventory.
 _Avoid_: Stock item, car, when referring to the inventory record
+
+**Make**:
+The manufacturer identity shared by vehicle models, such as Toyota.
+_Avoid_: Brand, when referring to the vehicle catalog entity
+
+**Model**:
+A vehicle line produced by a Make, such as Camry.
+_Avoid_: Vehicle, trim
+
+**Trim**:
+A specific variant of a Model, such as Camry 2.5Q.
+_Avoid_: Model, grade, when referring to the catalog entity
+
+**Vehicle Photo**:
+An image associated with a Vehicle; image files are stored outside the application database.
+_Avoid_: Vehicle image blob
 
 **Aging Vehicle**:
 A vehicle that has remained in stock beyond the configured aging threshold; the challenge scenario uses more than 90 days.
