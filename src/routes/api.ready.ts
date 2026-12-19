@@ -1,28 +1,20 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
+import { checkDatabaseConnection } from "@inventory/database";
 
-export const Route = createFileRoute('/api/ready')({
-  server: {
-    handlers: {
-      GET: async () => {
-        try {
-          const { getDatabase } = await import('../server/db/connection')
-          await getDatabase()
-            .selectNoFrom((expression) => [expression.val(1).as('ok')])
-            .executeTakeFirst()
-          return Response.json({
-            status: 'ready',
-            dependencies: { postgres: 'ok' },
-          })
-        } catch {
-          return Response.json(
-            {
-              status: 'unavailable',
-              dependencies: { postgres: 'unavailable' },
-            },
-            { status: 503 },
-          )
-        }
-      },
-    },
-  },
-})
+export const Route = createFileRoute("/api/ready")({
+	server: {
+		handlers: {
+			GET: async () => {
+				try {
+					await checkDatabaseConnection();
+					return Response.json({ status: "ready", database: "ok" });
+				} catch {
+					return Response.json(
+						{ status: "not_ready", database: "unavailable" },
+						{ status: 503 },
+					);
+				}
+			},
+		},
+	},
+});

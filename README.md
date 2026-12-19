@@ -1,45 +1,51 @@
-# Intelligent Inventory Dashboard
+# Keyloop Scenario B — Inventory Action Dashboard
 
-Scenario B challenge implementation. The project is a TypeScript full-stack monolith built with TanStack Start and React, PostgreSQL, and Kysely.
+Foundation for a TypeScript full-stack monolith built with TanStack Start, PostgreSQL, and Kysely.
 
-## Local setup
+## Requirements
 
-Prerequisites: Node.js 24+, npm, and Docker Compose.
+- Node.js 22 or newer
+- pnpm 9 or newer
+- Docker Compose
 
-```sh
-npm install
-docker compose up -d postgres mailpit
-```
-
-Copy `.env.example` to `.env`, then start the app:
+## Start locally
 
 ```sh
-npm run dev
+pnpm install
+Copy-Item .env.example .env   # PowerShell; use cp .env.example .env on macOS/Linux
+docker compose up -d
+pnpm db:setup
+pnpm dev
 ```
 
-The application runs at `http://localhost:3000`. Mailpit's inbox UI is at `http://localhost:8025`; its SMTP endpoint is `localhost:1025`. PostgreSQL is available at `localhost:5432`. The Compose credentials and demo data are local challenge values only; do not reuse them outside local development.
+The app runs at `http://localhost:3000`. Mailpit's web UI is at `http://localhost:8025`; SMTP listens on port `1025`. PostgreSQL listens on port `55432` with local-only development credentials from `.env.example`. Do not reuse these credentials outside local development.
 
-To run the app container as well as the services, build and start Compose after applying migrations and seed from the host:
+The deterministic seed creates Mekong Mobility Group, two Dealerships, two provisioned Manager identities, Toyota/Honda Make/Model/Trim reference data, three Vehicles, Dealership Memberships, and photo metadata with object keys. It does not upload images or require Cloudflare R2 credentials.
+
+## Database commands
 
 ```sh
-docker compose up --build
+pnpm db:migrate
+pnpm db:seed
+pnpm db:setup
 ```
 
-## Database foundation
+The database package owns versioned Kysely migrations in `packages/database/src/migrations`. Seed writes use stable IDs and conflict handling so rerunning the seed does not duplicate rows.
 
-PostgreSQL runs locally through Compose, and the app has a Kysely connection boundary plus a readiness check. The domain schema, migrations, and demo seed are intentionally deferred until the separate database design discussion is settled.
+## Health endpoints
 
-## Health checks
+- `GET /api/health` reports application liveness.
+- `GET /api/ready` checks PostgreSQL and returns HTTP 503 if the database is unavailable.
 
-- `GET /api/health` reports application liveness without exposing runtime details.
-- `GET /api/ready` checks PostgreSQL connectivity and returns HTTP 503 if the dependency is unavailable.
+## Quality scripts
 
-## Checks
+```sh
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm build
+```
 
-- `npm run typecheck` runs TypeScript checking.
-- `npm run lint` runs ESLint.
-- `npm run format:check` checks Prettier formatting.
-- `npm run build` creates the production build.
-- `npm run check` runs the required static checks and build together.
+## Architecture and design
 
-The approved test levels and data-isolation rules are in [`docs/testing-strategy.md`](docs/testing-strategy.md). Further API, auth, and demo instructions will be completed by their owning tickets.
+See [the approved product and architecture spec](docs/spec.md), [database design and ERD](docs/database-design.md), [testing strategy](docs/testing-strategy.md), and [ADRs](docs/adr/).

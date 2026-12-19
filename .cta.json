@@ -1,13 +1,13 @@
 {
-  "projectName": "intelligent-inventory-dashboard",
+	"projectName": "inventory-action-dashboard",
   "mode": "file-router",
   "bundler": "vite",
   "typescript": true,
   "tailwind": true,
-  "packageManager": "npm",
+  "packageManager": "pnpm",
   "git": false,
   "install": true,
-  "intent": true,
+  "intent": false,
   "addOnOptions": {},
   "projectPreset": "default",
   "routerOnly": false,
@@ -15,6 +15,7 @@
   "version": 1,
   "framework": "react",
   "chosenAddOns": [
-    "eslint"
+    "biome",
+    "nitro"
   ]
 }

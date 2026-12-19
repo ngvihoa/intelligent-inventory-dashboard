@@ -1,16 +1,4 @@
 services:
-  app:
-    build: .
-    environment:
-      DATABASE_URL: postgres://inventory:inventory@postgres:5432/inventory
-      HOST: 0.0.0.0
-      PORT: 3000
-    ports:
-      - '3000:3000'
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   postgres:
     image: postgres:17-alpine
     environment:
@@ -18,20 +6,23 @@ services:
       POSTGRES_USER: inventory
       POSTGRES_PASSWORD: inventory
     ports:
-      - '5432:5432'
+      - "55432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U inventory -d inventory']
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
       timeout: 3s
       retries: 10
-
-  mailpit:
-    image: axllent/mailpit:v1.27
-    ports:
-      - '1025:1025'
-      - '8025:8025'
-
 volumes:
   postgres-data:

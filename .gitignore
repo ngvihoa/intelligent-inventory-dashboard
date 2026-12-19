@@ -13,8 +13,8 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+.t3-workflow/local/
 /research/
-/.t3-workflow/local/
 coverage/
 playwright-report/
 test-results/

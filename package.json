@@ -1,5 +1,5 @@
 {
-  "name": "intelligent-inventory-dashboard",
+  "name": "inventory-action-dashboard",
   "private": true,
   "type": "module",
   "imports": {
@@ -10,37 +10,36 @@
     "start": "node .output/server/index.mjs",
     "generate-routes": "vite build",
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "lint": "eslint",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run build"
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check .",
+    "db:migrate": "pnpm --filter @inventory/database db:migrate",
+    "db:seed": "pnpm --filter @inventory/database db:seed",
+    "db:setup": "pnpm --filter @inventory/database db:setup"
   },
   "dependencies": {
+    "@inventory/database": "workspace:*",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.17",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/react-start": "1.170.1",
-    "kysely": "^0.29.10",
-    "nitro": "^3.0.261211-rc",
-    "pg": "^8.23.1",
+    "nitro": "3.0.260610-beta",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.4.5",
     "@tanstack/devtools-vite": "0.8.8",
-    "@tanstack/eslint-config": "0.5.0",
     "@types/node": "^22.10.2",
-    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
-    "eslint": "^9.20.0",
-    "prettier": "^3.8.1",
-    "typescript": "^6.0.2",
+    "typescript": "^6.0.3",
     "vite": "^8.0.0"
   },
   "pnpm": {
