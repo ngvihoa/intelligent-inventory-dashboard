@@ -13,6 +13,7 @@ Foundation for a TypeScript full-stack monolith built with TanStack Start, Postg
 ```sh
 pnpm install
 Copy-Item .env.example .env   # PowerShell; use cp .env.example .env on macOS/Linux
+# Set BETTER_AUTH_SECRET in .env to a unique random secret (at least 32 characters).
 docker compose up -d
 pnpm db:setup
 pnpm dev
@@ -21,6 +22,21 @@ pnpm dev
 The app runs at `http://localhost:3000`. Mailpit's web UI is at `http://localhost:8025`; SMTP listens on port `1025`. PostgreSQL listens on port `55432` with local-only development credentials from `.env.example`. Do not reuse these credentials outside local development.
 
 The deterministic seed creates Mekong Mobility Group, two Dealerships, two provisioned Manager identities, Toyota/Honda Make/Model/Trim reference data, three Vehicles, Dealership Memberships, and photo metadata with object keys. It does not upload images or require Cloudflare R2 credentials.
+
+## Manager sign-in
+
+Use `linh.nguyen@example.test` and read the six-digit code in Mailpit. Set `BETTER_AUTH_URL` to the exact browser origin. Codes last five minutes with three attempts; each address can request three sends per minute. Sessions last eight hours. Sign-in never grants Dealership Membership.
+
+`GET /api/auth` returns a Manager (id and name) or null under `manager`. Same-origin JSON POST accepts `{action: "send", email}`, `{action: "verify", email, code}` or `{action: "logout"}`. Success returns `{ok:true}`; send does not disclose registration or delivery. Errors use `{error}`: 400 invalid_input, 401 invalid_code, 403 forbidden, 429 rate_limited, 503 unavailable.
+
+For integration checks, use a separate PowerShell session with Compose running and the local .env configured. The suite clears only authentication state in the dedicated test database.
+
+```powershell
+docker compose exec -T postgres createdb -U inventory inventory_test # once
+$env:DATABASE_URL = 'postgres://inventory:inventory@127.0.0.1:55432/inventory_test'
+pnpm db:setup
+pnpm test:auth
+```
 
 ## Database commands
 

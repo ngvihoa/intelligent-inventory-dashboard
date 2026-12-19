@@ -1,6 +1,10 @@
 
 @import "tailwindcss";
 
+@theme {
+  --color-primary: #1d4ed8;
+}
+
 * {
   box-sizing: border-box;
 }

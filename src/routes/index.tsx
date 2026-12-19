@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ManagerSignIn } from "../auth/ManagerSignIn";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -16,13 +17,7 @@ function Home() {
 				decisions.
 			</p>
 			<section className="mt-10 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-				<h2 className="text-lg font-semibold text-slate-900">
-					Foundation is ready
-				</h2>
-				<p className="mt-2 text-slate-600">
-					PostgreSQL, versioned migrations, deterministic demo data, and local
-					email capture are configured.
-				</p>
+				<ManagerSignIn />
 			</section>
 		</main>
 	);
