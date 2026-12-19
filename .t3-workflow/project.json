@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "tracker": "github",
+  "docs": {
+    "tasks": "docs/tickets",
+    "wiki": "docs/wiki"
+  },
+  "execution": {
+    "provider": "inherit",
+    "model": "inherit",
+    "delegation": "ask",
+    "concurrency": 1,
+    "review_attempts": 2,
+    "repair_attempts": 2
+  },
+  "review": {
+    "independent": false
+  },
+  "qa": [],
+  "capabilities": {
+    "github": {
+      "status": "unavailable",
+      "evidence": "Git remote is configured; authenticated GitHub issue API access has not yet been verified."
+    }
+  },
+  "permissions": {
+    "issue_updates": true,
+    "pr_comments": false,
+    "notifications": []
+  },
+  "ship": {
+    "action": "push",
+    "target": "origin/main",
+    "command": ""
+  },
+  "maintenance": {
+    "enabled": false,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "weekdays": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "start": "07:30",
+    "end": "19:00",
+    "interval_minutes": 60,
+    "repairs": [],
+    "outside_hours": false
+  }
+}
