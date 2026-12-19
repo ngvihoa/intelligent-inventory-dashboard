@@ -1,0 +1,111 @@
+import { authPool } from "@inventory/database";
+import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { managerAuth } from "./manager.server";
+
+const origin = "http://localhost:3000";
+const email = "linh.nguyen@example.test";
+const deliver = vi.fn(async (_email: string, _otp: string) => {});
+const handle = managerAuth(deliver);
+function call(body?: object, cookie = "", handler = handle) {
+	return handler(
+		new Request(`${origin}/api/auth`, {
+			method: body ? "POST" : "GET",
+			headers: { origin, cookie, "content-type": "application/json" },
+			body: JSON.stringify(body),
+		}),
+	);
+}
+const send = { action: "send", email };
+const verify = (code: string) => call({ action: "verify", email, code });
+async function issue() {
+	expect((await call(send)).status).toBe(200);
+	return deliver.mock.calls[0][1];
+}
+
+beforeEach(async () => {
+	if (
+		process.env.DATABASE_URL !==
+		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
+	)
+		throw Error("Use local inventory_test only");
+	await authPool.query("truncate auth_sessions, auth_verifications, otp_sends");
+	deliver.mockClear();
+});
+afterAll(async () => {
+	await authPool.end();
+});
+
+it("delivers through Mailpit and creates only one session for concurrent submissions", async () => {
+	const mailbox = "http://127.0.0.1:8025/api/v1";
+	expect((await call(send, "", managerAuth())).status).toBe(200);
+	const { messages } = await (
+		await fetch(`${mailbox}/search?query=to:${email}`)
+	).json();
+	const message = await (
+		await fetch(`${mailbox}/message/${messages[0].ID}`)
+	).json();
+	const code = message.Text.match(/\b\d{6}\b/)[0];
+	const results = await Promise.all([verify(code), verify(code)]);
+	expect(results.map((result) => result.status).sort()).toEqual([200, 401]);
+	const response = results.find((result) => result.ok);
+	expect(await response?.json()).toEqual({ ok: true });
+	const cookie = response?.headers.get("set-cookie")?.split(";")[0];
+	expect(
+		(await (await call(undefined, cookie)).json()).manager.name,
+	).toBeTruthy();
+	expect((await verify(code)).status).toBe(401);
+	expect((await call({ action: "logout" }, cookie)).ok).toBe(true);
+	expect(await (await call(undefined, cookie)).json()).toEqual({
+		manager: null,
+	});
+});
+it("rejects invalid input and never provisions unknown Managers", async () => {
+	const unknown = "unknown@example.test";
+	expect((await call({ ...send, email: "bad" })).status).toBe(400);
+	expect((await call({ ...send, email: unknown })).status).toBe(200);
+	expect(deliver).not.toHaveBeenCalled();
+	expect(
+		(await call({ action: "verify", email: unknown, code: "123456" })).status,
+	).toBe(401);
+	expect(
+		(
+			await authPool.query("select id from auth_users where email=$1", [
+				unknown,
+			])
+		).rowCount,
+	).toBe(0);
+});
+it("rejects expired codes", async () => {
+	const code = await issue();
+	await authPool.query('update auth_verifications set "expiresAt"=now()');
+	expect((await verify(code)).status).toBe(401);
+});
+it("locks out after three incorrect attempts", async () => {
+	const code = await issue();
+	for (let index = 0; index < 3; index++)
+		expect((await verify(code === "000000" ? "111111" : "000000")).status).toBe(
+			401,
+		);
+	expect((await verify(code)).status).toBe(401);
+});
+it("limits sends across instances", async () => {
+	for (let index = 0; index < 3; index++) await issue();
+	expect((await call(send, "", managerAuth(deliver))).status).toBe(429);
+	expect(deliver).toHaveBeenCalledTimes(3);
+});
+it("logs delivery failure without secrets", async () => {
+	const log = vi.spyOn(console, "error").mockImplementation(() => {});
+	try {
+		deliver.mockRejectedValueOnce(Error("sensitive"));
+		const response = await call(send);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ ok: true });
+		expect(log).toHaveBeenCalledWith({
+			event: "auth.delivery_failed",
+			requestId: response.headers.get("x-request-id"),
+		});
+		expect(JSON.stringify(log.mock.calls)).not.toContain("sensitive");
+	} finally {
+		log.mockRestore();
+	}
+});
