@@ -63,6 +63,47 @@ export async function provision(trx: SeedWriter) {
 		.onConflict((o) => o.column("id").doNothing())
 		.execute();
 	await trx
+		.selectFrom("auth_users")
+		.select(["id", "email"])
+		.where(
+			"id",
+			"in",
+			managers.map((m) => m.id),
+		)
+		.forShare()
+		.execute()
+		.then((existing) => {
+			if (
+				existing.some(
+					(row) =>
+						!managers.some((m) => m.id === row.id && m.email === row.email),
+				)
+			)
+				throw Error("Manager ID belongs to a different account");
+		});
+	const existingBranches = await trx
+		.selectFrom("dealerships")
+		.select(["id", "dealer_group_id", "name"])
+		.where(
+			"id",
+			"in",
+			branches.map((b) => b.id),
+		)
+		.forShare()
+		.execute();
+	if (
+		existingBranches.some(
+			(row) =>
+				!branches.some(
+					(b) =>
+						b.id === row.id &&
+						b.dealer_group_id === row.dealer_group_id &&
+						b.name === row.name,
+				),
+		)
+	)
+		throw Error("Unexpected dealership identity");
+	await trx
 		.insertInto("dealership_memberships")
 		.values(
 			assignments.flatMap((list, i) =>

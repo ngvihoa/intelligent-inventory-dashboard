@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { DealershipAccessDenied } from "../../../../src/inventory/access.server";
+import { listInventory } from "../../../../src/inventory/query.server";
 import { db } from "../index";
 import { id, provision } from "./access";
+import { seedDemo } from "./demo";
 import { localUrl, writeSeed } from "./writer";
 
 beforeAll(() => {
@@ -90,10 +93,6 @@ it.each([
 	).rejects.toMatchObject({ code: "23514" });
 });
 
-import { DealershipAccessDenied } from "../../../../src/inventory/access.server";
-import { listInventory } from "../../../../src/inventory/query.server";
-import { seedDemo } from "./demo";
-
 const target = "inventory_demo_test";
 const options = { date: "2026-12-20" };
 it("refuses the wrong target before deleting anything", async () => {
@@ -177,3 +176,36 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 		await db.deleteFrom("vehicles").where("id", "=", other.id).execute();
 	}
 }, 30000);
+it("rolls back earlier batches if a later ID belongs to external stock", async () => {
+	await seedDemo(target, options, true);
+	const before = await db
+		.selectFrom("vehicles")
+		.select("vin")
+		.where("id", "=", id(100000))
+		.executeTakeFirstOrThrow();
+	const external = id(100500);
+	await db
+		.insertInto("vehicles")
+		.values({
+			id: external,
+			dealership_id: id(11),
+			stock_number: "EXTERNAL-501",
+			stocked_on: options.date,
+			status: "in_stock",
+		})
+		.execute();
+	try {
+		await expect(
+			seedDemo(target, { ...options, size: 501, seed: 123 }, true),
+		).rejects.toThrow("collides");
+		expect(
+			await db
+				.selectFrom("vehicles")
+				.select("vin")
+				.where("id", "=", id(100000))
+				.executeTakeFirstOrThrow(),
+		).toEqual(before);
+	} finally {
+		await db.deleteFrom("vehicles").where("id", "=", external).execute();
+	}
+}, 15000);
