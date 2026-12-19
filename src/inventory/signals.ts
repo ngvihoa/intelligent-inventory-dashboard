@@ -14,7 +14,15 @@ export function businessDate(now: Date, timezone: string) {
 		agingBefore: new Date(midnight - agingThreshold * day)
 			.toISOString()
 			.slice(0, 10),
-		signals(stockedOn: string, hasPhotos: boolean, soldAt: Date | null = null) {
+		signals(
+			stockedOn: string,
+			hasPhotos: boolean,
+			soldAt: Date | null = null,
+			sold = soldAt !== null,
+		) {
+			// Legacy sold rows may predate sale timestamps. Their final age is unknown.
+			if (sold && !soldAt)
+				return { daysInStock: null, aging: null, missingPhotos: null };
 			const end = soldAt ? Date.parse(calendar.format(soldAt)) : midnight;
 			const daysInStock = (end - Date.parse(stockedOn)) / day;
 			return {

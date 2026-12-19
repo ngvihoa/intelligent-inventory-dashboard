@@ -90,7 +90,12 @@ export async function listInventory(
 		hasNextPage: rows.length > pageSize,
 		vehicles: rows.slice(0, pageSize).map(({ hasPhotos, ...vehicle }) => ({
 			...vehicle,
-			...date.signals(vehicle.stockedOn, Boolean(hasPhotos), vehicle.soldAt),
+			...date.signals(
+				vehicle.stockedOn,
+				Boolean(hasPhotos),
+				vehicle.soldAt,
+				vehicle.status === "sold",
+			),
 		})),
 	};
 }

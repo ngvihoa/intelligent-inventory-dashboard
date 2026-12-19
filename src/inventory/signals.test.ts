@@ -32,3 +32,13 @@ it("freezes age at local midnight and retires both signals on sale", () => {
 		date.signals("2026-01-01", false, new Date("2026-04-01T17:00:00Z")),
 	).toEqual({ daysInStock: 91, aging: null, missingPhotos: null });
 });
+it("does not invent a sale date for historical stock", () => {
+	expect(
+		businessDate(new Date("2026-12-20"), "UTC").signals(
+			"2025-01-01",
+			false,
+			null,
+			true,
+		),
+	).toEqual({ daysInStock: null, aging: null, missingPhotos: null });
+});
