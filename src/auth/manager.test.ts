@@ -39,19 +39,33 @@ afterAll(async () => {
 
 it("delivers through Mailpit and creates only one session for concurrent submissions", async () => {
 	const mailbox = "http://127.0.0.1:8025/api/v1";
+	const memberships = async () =>
+		(
+			await authPool.query(
+				"select manager_id, dealership_id from dealership_memberships order by manager_id, dealership_id",
+			)
+		).rows;
+	const before = await memberships();
+	async function inbox(): Promise<{ ID: string }[]> {
+		const response = await fetch(`${mailbox}/search?query=to:${email}`);
+		return (await response.json()).messages;
+	}
+	const previous = new Set((await inbox()).map((message) => message.ID));
 	expect((await call(send, "", managerAuth())).status).toBe(200);
-	const { messages } = await (
-		await fetch(`${mailbox}/search?query=to:${email}`)
-	).json();
-	const message = await (
-		await fetch(`${mailbox}/message/${messages[0].ID}`)
-	).json();
+	const fresh = (await inbox()).find((message) => !previous.has(message.ID));
+	if (!fresh) throw Error("No new Mailpit message");
+	const message = await (await fetch(`${mailbox}/message/${fresh.ID}`)).json();
 	const code = message.Text.match(/\b\d{6}\b/)[0];
 	const results = await Promise.all([verify(code), verify(code)]);
 	expect(results.map((result) => result.status).sort()).toEqual([200, 401]);
 	const response = results.find((result) => result.ok);
 	expect(await response?.json()).toEqual({ ok: true });
-	const cookie = response?.headers.get("set-cookie")?.split(";")[0];
+	expect(await memberships()).toEqual(before);
+	expect(response?.headers.get("cache-control")).toBe("no-store");
+	const header = response?.headers.get("set-cookie") ?? "";
+	expect(/; HttpOnly/i.test(header)).toBe(true);
+	expect(/; SameSite=Lax/i.test(header)).toBe(true);
+	const cookie = header.split(";")[0];
 	expect(
 		(await (await call(undefined, cookie)).json()).manager.name,
 	).toBeTruthy();
@@ -79,7 +93,9 @@ it("rejects invalid input and never provisions unknown Managers", async () => {
 });
 it("rejects expired codes", async () => {
 	const code = await issue();
-	await authPool.query('update auth_verifications set "expiresAt"=now()');
+	await authPool.query(
+		`update auth_verifications set "expiresAt"=now() - interval '1 minute'`,
+	);
 	expect((await verify(code)).status).toBe(401);
 });
 it("locks out after three incorrect attempts", async () => {
@@ -102,6 +118,11 @@ it("limits sends across instances", async () => {
 		).status,
 	).toBe(429);
 	expect(deliver).toHaveBeenCalledTimes(3);
+	await authPool.query(
+		"update otp_sends set started_at=now()-interval '1 minute'",
+	);
+	expect((await call(send)).status).toBe(200);
+	expect(deliver).toHaveBeenCalledTimes(4);
 });
 it("logs delivery failure without secrets", async () => {
 	const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -138,4 +159,30 @@ it.each([
 	} finally {
 		log.mockRestore();
 	}
+});
+it("rejects missing and cross-site origins before delivery", async () => {
+	for (const headers of [
+		new Headers(),
+		new Headers({ origin: "https://other.example" }),
+	]) {
+		const response = await handle(
+			new Request(`${origin}/api/auth`, {
+				method: "POST",
+				headers,
+				body: JSON.stringify(send),
+			}),
+		);
+		expect(response.status).toBe(403);
+	}
+	expect(deliver).not.toHaveBeenCalled();
+});
+it("stores no plaintext code and accepts only the latest code with surrounding whitespace", async () => {
+	const first = await issue();
+	const stored = await authPool.query("select value from auth_verifications");
+	expect(stored.rowCount).toBe(1);
+	expect(stored.rows[0].value.split(":")[0] === first).toBe(false);
+	expect((await call(send)).status).toBe(200);
+	const latest = deliver.mock.calls[1][1];
+	if (first !== latest) expect((await verify(first)).status).toBe(401);
+	expect((await verify(` ${latest} `)).status).toBe(200);
 });
