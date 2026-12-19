@@ -120,3 +120,39 @@ it.each([
 		listInventory(both, { dealershipId: district7, ...pagination }, now),
 	).rejects.toThrow(RangeError);
 });
+it("filters sold vehicles before paging while keeping reserved stock active", async () => {
+	const ids = [id(81), id(82)];
+	await db
+		.insertInto("vehicles")
+		.values(
+			ids.map((key, i) => ({
+				id: key,
+				dealership_id: canTho,
+				stock_number: key,
+				stocked_on: i ? "2025-02-01" : "2025-01-01",
+				status: i ? ("reserved" as const) : ("sold" as const),
+				sold_at: i ? null : new Date("2025-04-01T17:00Z"),
+			})),
+		)
+		.execute();
+	try {
+		const scope = { dealershipId: canTho, pageSize: 1 };
+		const sold = await listInventory(
+			manager,
+			{ ...scope, status: "sold" },
+			now,
+		);
+		expect(sold.vehicles).toMatchObject([
+			{ daysInStock: 91, aging: null, missingPhotos: null },
+		]);
+		for (const filter of [{ agingOnly: true }, { missingPhotosOnly: true }]) {
+			const page = await listInventory(manager, { ...scope, ...filter }, now);
+			expect(page.vehicles[0]).toMatchObject({
+				status: "reserved",
+				missingPhotos: { reason: "No listing photos" },
+			});
+		}
+	} finally {
+		await db.deleteFrom("vehicles").where("id", "in", ids).execute();
+	}
+});

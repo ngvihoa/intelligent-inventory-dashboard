@@ -3,26 +3,28 @@ const day = 86_400_000;
 
 // Compare calendar dates at UTC midnight so DST cannot change the count.
 export function businessDate(now: Date, timezone: string) {
-	const today = new Intl.DateTimeFormat("sv-SE", {
+	const calendar = new Intl.DateTimeFormat("sv-SE", {
 		timeZone: timezone,
 		year: "numeric",
 		month: "2-digit",
 		day: "2-digit",
-	}).format(now);
-	const midnight = Date.parse(today);
+	});
+	const midnight = Date.parse(calendar.format(now));
 	return {
 		agingBefore: new Date(midnight - agingThreshold * day)
 			.toISOString()
 			.slice(0, 10),
-		signals(stockedOn: string, hasPhotos: boolean) {
-			const daysInStock = (midnight - Date.parse(stockedOn)) / day;
+		signals(stockedOn: string, hasPhotos: boolean, soldAt: Date | null = null) {
+			const end = soldAt ? Date.parse(calendar.format(soldAt)) : midnight;
+			const daysInStock = (end - Date.parse(stockedOn)) / day;
 			return {
 				daysInStock,
 				aging:
-					daysInStock > agingThreshold
+					!soldAt && daysInStock > agingThreshold
 						? { reason: `In stock ${daysInStock} days` }
 						: null,
-				missingPhotos: hasPhotos ? null : { reason: "No listing photos" },
+				missingPhotos:
+					soldAt || hasPhotos ? null : { reason: "No listing photos" },
 			};
 		},
 	};
