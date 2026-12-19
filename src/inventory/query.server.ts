@@ -4,7 +4,7 @@ import { businessDate } from "./signals";
 
 export interface InventoryQuery {
 	dealershipId: string;
-	status?: string;
+	status?: "in_stock" | "reserved" | "sold";
 	makeId?: string;
 	modelId?: string;
 	agingOnly?: boolean;
@@ -49,6 +49,7 @@ export async function listInventory(
 			"vehicle.id",
 			"vehicle.stock_number as stockNumber",
 			"vehicle.status",
+			"vehicle.sold_at as soldAt",
 			"make.name as make",
 			"model.name as model",
 			"trim.name as trim",
@@ -70,6 +71,8 @@ export async function listInventory(
 		query = query.where("make.id", "=", input.makeId);
 	if (input.modelId !== undefined)
 		query = query.where("model.id", "=", input.modelId);
+	if (input.agingOnly || input.missingPhotosOnly)
+		query = query.where("vehicle.status", "!=", "sold");
 	if (input.agingOnly)
 		query = query.where("vehicle.stocked_on", "<", date.agingBefore);
 	let filtered = db.selectFrom(query.as("inventory")).selectAll();
@@ -87,7 +90,12 @@ export async function listInventory(
 		hasNextPage: rows.length > pageSize,
 		vehicles: rows.slice(0, pageSize).map(({ hasPhotos, ...vehicle }) => ({
 			...vehicle,
-			...date.signals(vehicle.stockedOn, Boolean(hasPhotos)),
+			...date.signals(
+				vehicle.stockedOn,
+				Boolean(hasPhotos),
+				vehicle.soldAt,
+				vehicle.status === "sold",
+			),
 		})),
 	};
 }

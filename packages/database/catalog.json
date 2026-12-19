@@ -1,0 +1,90 @@
+[
+  {"make":"Toyota","source":"https://www.toyota.com.vn/danh-sach-xe","models":[
+    {"model":"Vios","body":"sedan","seats":5,"trims":[["E-CVT",2025,488,"cvt","fwd","petrol",1496,null],["G-CVT",2025,545,"cvt","fwd","petrol",1496,null],["E-MT",2025,458,"manual","fwd","petrol",1496,null]]},
+    {"model":"Corolla Altis","body":"sedan","seats":5,"trims":[["1.8G",2025,725,"cvt","fwd","petrol",1798,null],["1.8V",2025,780,"cvt","fwd","petrol",1798,null]]},
+    {"model":"Corolla Cross","body":"crossover","seats":5,"trims":[["1.8V",2025,820,"cvt","fwd","petrol",1798,null],["1.8HEV",2025,905,"cvt","fwd","hybrid",1798,null]]},
+    {"model":"Yaris Cross","body":"crossover","seats":5,"trims":[["1.5V",2025,650,"cvt","fwd","petrol",1496,null],["1.5HEV",2025,765,"cvt","fwd","hybrid",1496,null]]},
+    {"model":"Camry","body":"sedan","seats":5,"trims":[["2.0Q",2025,1220,"cvt","fwd","petrol",1987,null],["2.5HEV TOP",2025,1530,"cvt","fwd","hybrid",2487,null]]},
+    {"model":"Veloz Cross","body":"mpv","seats":7,"trims":[["CVT",2025,638,"cvt","fwd","petrol",1496,null],["CVT TOP",2025,660,"cvt","fwd","petrol",1496,null]]},
+    {"model":"Avanza Premio","body":"mpv","seats":7,"trims":[["MT",2025,558,"manual","fwd","petrol",1496,null],["CVT",2025,598,"cvt","fwd","petrol",1496,null]]},
+    {"model":"Wigo","body":"hatchback","seats":5,"trims":[["E",2025,360,"manual","fwd","petrol",1198,null],["G",2025,405,"cvt","fwd","petrol",1198,null]]}
+  ]},
+  {"make":"Honda","source":"https://www.honda.com.vn/o-to/bang-gia-xe","models":[
+    {"model":"City","body":"sedan","seats":5,"trims":[["G",2025,499,"cvt","fwd","petrol",1498,null],["L",2025,539,"cvt","fwd","petrol",1498,null],["RS",2025,569,"cvt","fwd","petrol",1498,null]]},
+    {"model":"Civic","body":"sedan","seats":5,"trims":[["G",2024,789,"cvt","fwd","petrol",1498,null],["RS",2024,889,"cvt","fwd","petrol",1498,null]]},
+    {"model":"HR-V","body":"crossover","seats":5,"trims":[["G",2024,699,"cvt","fwd","petrol",1498,null],["L",2024,750,"cvt","fwd","petrol",1498,null]]},
+    {"model":"BR-V","body":"mpv","seats":7,"trims":[["G",2025,629,"cvt","fwd","petrol",1498,null],["L",2025,705,"cvt","fwd","petrol",1498,null]]},
+    {"model":"CR-V","body":"suv","seats":7,"trims":[["G",2025,1029,"cvt","fwd","petrol",1498,null],["L",2025,1099,"cvt","fwd","petrol",1498,null],["L AWD",2025,1250,"cvt","awd","petrol",1498,null]]}
+  ]},
+  {"make":"Mazda","source":"https://mazdamotors.vn/price-board","models":[
+    {"model":"Mazda2","body":"sedan","seats":5,"trims":[["1.5 AT",2025,415,"automatic","fwd","petrol",1496,null],["1.5 Luxury",2025,484,"automatic","fwd","petrol",1496,null],["1.5 Premium",2025,508,"automatic","fwd","petrol",1496,null]]},
+    {"model":"Mazda3","body":"sedan","seats":5,"trims":[["1.5 Deluxe",2025,599,"automatic","fwd","petrol",1496,null],["1.5 Luxury",2025,644,"automatic","fwd","petrol",1496,null],["1.5 Premium",2025,739,"automatic","fwd","petrol",1496,null]]},
+    {"model":"CX-3","body":"crossover","seats":5,"trims":[["1.5 Deluxe",2025,549,"automatic","fwd","petrol",1496,null],["1.5 Luxury",2025,589,"automatic","fwd","petrol",1496,null],["1.5 Premium",2025,639,"automatic","fwd","petrol",1496,null]]},
+    {"model":"CX-30","body":"crossover","seats":5,"trims":[["2.0 Luxury",2025,699,"automatic","fwd","petrol",1998,null],["2.0 Premium",2025,749,"automatic","fwd","petrol",1998,null]]},
+    {"model":"CX-5","body":"crossover","seats":5,"trims":[["2.0 Deluxe",2025,749,"automatic","fwd","petrol",1998,null],["2.0 Luxury",2025,789,"automatic","fwd","petrol",1998,null],["2.0 Premium",2025,829,"automatic","fwd","petrol",1998,null]]},
+    {"model":"CX-8","body":"suv","seats":7,"trims":[["2.5 Luxury",2025,949,"automatic","fwd","petrol",2488,null],["2.5 Premium",2025,1029,"automatic","fwd","petrol",2488,null]]}
+  ]},
+  {"make":"Mitsubishi","source":"https://mitsubishi-motors.com.vn/bang-gia","models":[
+    {"model":"Xpander","body":"mpv","seats":7,"trims":[["MT",2025,560,"manual","fwd","petrol",1499,null],["AT",2025,598,"automatic","fwd","petrol",1499,null],["AT Premium",2025,658,"automatic","fwd","petrol",1499,null]]},
+    {"model":"Attrage","body":"sedan","seats":5,"trims":[["MT",2025,380,"manual","fwd","petrol",1193,null],["CVT",2025,465,"cvt","fwd","petrol",1193,null],["CVT Premium",2025,490,"cvt","fwd","petrol",1193,null]]},
+    {"model":"Xforce","body":"crossover","seats":5,"trims":[["GLX",2025,599,"cvt","fwd","petrol",1499,null],["Exceed",2025,640,"cvt","fwd","petrol",1499,null],["Premium",2025,680,"cvt","fwd","petrol",1499,null],["Ultimate",2025,705,"cvt","fwd","petrol",1499,null]]},
+    {"model":"Triton","body":"pickup","seats":5,"trims":[["2WD AT GLX",2025,655,"automatic","rwd","diesel",2442,null],["2WD AT Premium",2025,782,"automatic","rwd","diesel",2442,null],["4WD AT Athlete",2025,924,"automatic","4wd","diesel",2442,null]]}
+  ]},
+  {"make":"Suzuki","source":"https://dealers.suzuki.com.vn/wp-content/uploads/2022/06/swift-2022-catalog.pdf","models":[
+    {"model":"Swift","body":"hatchback","seats":5,"trims":[["GLX",2022,560,"cvt","fwd","petrol",1197,null]]},
+    {"model":"XL7","body":"mpv","seats":7,"trims":[["Hybrid",2025,600,"automatic","fwd","hybrid",1462,null]]},
+    {"model":"Jimny","body":"suv","seats":4,"trims":[["GLX",2025,789,"automatic","4wd","petrol",1462,null]]}
+  ]},
+  {"make":"Hyundai","source":"https://hyundai.thanhcong.vn/san-pham","models":[
+    {"model":"Accent","body":"sedan","seats":5,"trims":[["1.5 MT",2025,439,"manual","fwd","petrol",1497,null],["1.5 AT",2025,489,"cvt","fwd","petrol",1497,null],["1.5 AT Đặc biệt",2025,529,"cvt","fwd","petrol",1497,null],["1.5 AT Cao cấp",2025,569,"cvt","fwd","petrol",1497,null]]},
+    {"model":"Creta","body":"crossover","seats":5,"trims":[["Tiêu chuẩn",2025,599,"cvt","fwd","petrol",1497,null],["Đặc biệt",2025,650,"cvt","fwd","petrol",1497,null],["Cao cấp",2025,699,"cvt","fwd","petrol",1497,null]]},
+    {"model":"Tucson","body":"suv","seats":5,"trims":[["2.0 Tiêu chuẩn",2025,769,"automatic","fwd","petrol",1999,null],["2.0 Đặc biệt",2025,859,"automatic","fwd","petrol",1999,null],["1.6 Turbo",2025,979,"dct","awd","petrol",1598,null]]},
+    {"model":"Stargazer","body":"mpv","seats":7,"trims":[["Tiêu chuẩn",2025,489,"cvt","fwd","petrol",1497,null],["X",2025,559,"cvt","fwd","petrol",1497,null],["X Cao cấp",2025,599,"cvt","fwd","petrol",1497,null]]},
+    {"model":"Venue","body":"crossover","seats":5,"trims":[["1.0 Turbo",2025,499,"dct","fwd","petrol",998,null],["1.0 Turbo Đặc biệt",2025,539,"dct","fwd","petrol",998,null]]}
+  ]},
+  {"make":"Kia","source":"https://www.kiavietnam.com.vn/gia-xe","models":[
+    {"model":"Sonet","body":"crossover","seats":5,"trims":[["1.5 Deluxe",2025,539,"cvt","fwd","petrol",1497,null],["1.5 Luxury",2025,579,"cvt","fwd","petrol",1497,null],["1.5 Premium",2025,624,"cvt","fwd","petrol",1497,null]]},
+    {"model":"Seltos","body":"crossover","seats":5,"trims":[["1.5 AT",2025,599,"cvt","fwd","petrol",1497,null],["1.5 Luxury",2025,679,"cvt","fwd","petrol",1497,null],["1.5 Premium",2025,739,"cvt","fwd","petrol",1497,null]]},
+    {"model":"K3","body":"sedan","seats":5,"trims":[["1.6 Luxury",2025,584,"automatic","fwd","petrol",1591,null],["1.6 Premium",2025,624,"automatic","fwd","petrol",1591,null]]},
+    {"model":"K5","body":"sedan","seats":5,"trims":[["2.0 Luxury",2025,859,"automatic","fwd","petrol",1999,null],["2.0 Premium",2025,904,"automatic","fwd","petrol",1999,null]]},
+    {"model":"Carens","body":"mpv","seats":7,"trims":[["1.5 MT Deluxe",2025,589,"manual","fwd","petrol",1497,null],["1.5 IVT",2025,629,"cvt","fwd","petrol",1497,null]]}
+  ]},
+  {"make":"Ford","source":"https://www.ford.com.vn/shopping/price-list/","models":[
+    {"model":"Ranger","body":"pickup","seats":5,"trims":[["XLS 4x2 AT",2025,707,"automatic","rwd","diesel",1996,null],["XLS 4x4 AT",2025,776,"automatic","4wd","diesel",1996,null],["Wildtrak 4x4 AT",2025,979,"automatic","4wd","diesel",1996,null]]},
+    {"model":"Everest","body":"suv","seats":7,"trims":[["Ambiente",2025,1099,"automatic","rwd","diesel",1996,null],["Sport",2025,1178,"automatic","rwd","diesel",1996,null],["Titanium 4x2",2025,1299,"automatic","rwd","diesel",1996,null],["Titanium 4x4",2025,1468,"automatic","4wd","diesel",1996,null]]},
+    {"model":"Territory","body":"crossover","seats":5,"trims":[["Trend",2025,759,"dct","fwd","petrol",1490,null],["Titanium",2025,849,"dct","fwd","petrol",1490,null],["Titanium X",2025,889,"dct","fwd","petrol",1490,null]]}
+  ]},
+  {"make":"VinFast","source":"https://vinfastauto.com/vn vi/mua-xe-o-to-dien-truc-tuyen","models":[
+    {"model":"VF 3","body":"suv","seats":4,"trims":[["Base",2025,299,"single_speed","rwd","electric",null,18.64]]},
+    {"model":"VF 5","body":"suv","seats":5,"trims":[["Plus",2025,529,"single_speed","fwd","electric",null,37.23]]},
+    {"model":"VF 6","body":"crossover","seats":5,"trims":[["Eco",2025,689,"single_speed","fwd","electric",null,59.6],["Plus",2025,749,"single_speed","fwd","electric",null,59.6]]},
+    {"model":"VF 7","body":"crossover","seats":5,"trims":[["Base",2025,799,"single_speed","fwd","electric",null,59.6],["Plus",2025,999,"single_speed","awd","electric",null,75.3]]},
+    {"model":"VF 8","body":"suv","seats":5,"trims":[["Eco",2025,1019,"single_speed","awd","electric",null,87.7],["Plus",2025,1199,"single_speed","awd","electric",null,87.7]]},
+    {"model":"VF 9","body":"suv","seats":7,"trims":[["Eco",2025,1499,"single_speed","awd","electric",null,123],["Plus",2025,1699,"single_speed","awd","electric",null,123]]}
+  ]},
+  {"make":"Mercedes-Benz","source":"https://www.mercedes-benz.com.vn/content/dam/vietnam/passengercars/price-brochure/Mercedes-Benz-Pricelist.pdf","models":[
+    {"model":"C-Class","body":"sedan","seats":5,"trims":[["C 200 Avantgarde",2025,1709,"automatic","rwd","hybrid",1496,null],["C 200 Avantgarde Plus",2025,1914,"automatic","rwd","hybrid",1496,null],["C 300 AMG",2025,2199,"automatic","rwd","hybrid",1999,null]]},
+    {"model":"GLC","body":"suv","seats":5,"trims":[["GLC 200 4MATIC",2025,2299,"automatic","awd","hybrid",1999,null],["GLC 300 4MATIC",2025,2799,"automatic","awd","hybrid",1999,null]]}
+  ]},
+  {"make":"BMW","source":"https://www.bmw.vn/vi/models/bmw-3-series/","models":[
+    {"model":"3 Series","body":"sedan","seats":5,"trims":[["320i Sport Line",2025,1499,"automatic","rwd","petrol",1998,null],["320i M Sport",2025,1699,"automatic","rwd","petrol",1998,null],["330i M Sport",2025,1899,"automatic","rwd","petrol",1998,null]]},
+    {"model":"5 Series","body":"sedan","seats":5,"trims":[["520i",2024,1979,"automatic","rwd","petrol",1998,null],["520i M Sport",2024,2209,"automatic","rwd","petrol",1998,null]]}
+  ]},
+  {"make":"Audi","source":"https://media.audi.com/is/content/audi/country/vn/assets/catalogs/audi-q5/AudiQ5 2024 VN NoPR 06Aug24.pdf","models":[
+    {"model":"Q5","body":"suv","seats":5,"trims":[["45 TFSI quattro",2024,2290,"dct","awd","hybrid",1984,null]]}
+  ]},
+  {"make":"Peugeot","source":"https://www.peugeotvietnam.vn/","models":[
+    {"model":"2008","body":"crossover","seats":5,"trims":[["Active",2024,719,"automatic","fwd","petrol",1199,null],["GT",2024,819,"automatic","fwd","petrol",1199,null]]},
+    {"model":"3008","body":"crossover","seats":5,"trims":[["AL",2025,929,"automatic","fwd","petrol",1598,null],["AT",2025,839,"automatic","fwd","petrol",1598,null],["GT",2025,1029,"automatic","fwd","petrol",1598,null]]},
+    {"model":"5008","body":"suv","seats":7,"trims":[["AL",2025,1109,"automatic","fwd","petrol",1598,null],["GT",2025,1209,"automatic","fwd","petrol",1598,null]]}
+  ]},
+  {"make":"BYD","source":"https://www.byd.com/vn","models":[
+    {"model":"Dolphin","body":"hatchback","seats":5,"trims":[["GLX",2025,659,"single_speed","fwd","electric",null,44.9]]},
+    {"model":"Atto 3","body":"crossover","seats":5,"trims":[["Dynamic",2025,766,"single_speed","fwd","electric",null,49.92],["Premium",2025,886,"single_speed","fwd","electric",null,60.48]]},
+    {"model":"Seal","body":"sedan","seats":5,"trims":[["Advanced",2025,1119,"single_speed","rwd","electric",null,61.44],["Performance",2025,1359,"single_speed","awd","electric",null,82.56]]}
+  ]},
+  {"make":"MG","source":"https://mgmotor.vn/san-pham/mg-zs/","models":[
+    {"model":"ZS","body":"crossover","seats":5,"trims":[["STD+",2025,518,"cvt","fwd","petrol",1498,null],["COM+",2025,588,"cvt","fwd","petrol",1498,null],["LUX+",2025,639,"cvt","fwd","petrol",1498,null]]},
+    {"model":"MG5","body":"sedan","seats":5,"trims":[["STD",2024,523,"cvt","fwd","petrol",1498,null],["LUX",2024,588,"cvt","fwd","petrol",1498,null]]}
+  ]}
+]

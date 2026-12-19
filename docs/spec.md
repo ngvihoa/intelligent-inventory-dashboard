@@ -16,6 +16,10 @@ Dealership managers need a clear view of stock that may need attention and a way
 - Local email delivery is captured by Mailpit. Production email delivery is provided through a replaceable adapter; enterprise SSO remains a future integration.
 - Manager identities and dealership memberships are provisioned. Email OTP sign-in must not enable public self-registration.
 
+## Demo inventory and sales
+
+The [demo inventory specification](tickets/demo-inventory-seed.md) defines the separate seed profiles and catalog. Reserved stock remains eligible for active signals. Sold vehicles leave both signal filters and stop accruing days on their local sale date. Historical sales without a timestamp have unknown final age.
+
 ## Main workflows
 
 1. A manager enters an email address, receives a one-time code, submits it, and lands in the dashboard.

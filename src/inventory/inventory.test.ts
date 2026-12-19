@@ -53,7 +53,11 @@ const both = { id: id(21) };
 const now = new Date("2026-12-30T17:00:00Z");
 it("denies a forged scope even when filters match no rows", async () => {
 	await expect(
-		listInventory(manager, { dealershipId: district7, status: "sold" }, now),
+		listInventory(
+			manager,
+			{ dealershipId: district7, status: "sold" as const },
+			now,
+		),
 	).rejects.toThrow(DealershipAccessDenied);
 	const result = await listInventory(manager, { dealershipId: canTho }, now);
 	expect(result.vehicles.map((v) => v.stockNumber)).toEqual(["CT-2001"]);
@@ -82,14 +86,14 @@ it("combines catalog, status and photo filters before limiting", async () => {
 		pageSize: 1,
 		makeId: id(31),
 		modelId: id(42),
-		status: "in_stock",
+		status: "in_stock" as const,
 		missingPhotosOnly: true,
 	};
 	expect((await listInventory(both, input, now)).vehicles).toMatchObject([
 		{ model: "Corolla" },
 	]);
 	for (const filter of [
-		{ status: "sold" },
+		{ status: "sold" as const },
 		{ makeId: id(32) },
 		{ modelId: id(41) },
 		{ agingOnly: true },
@@ -115,4 +119,40 @@ it.each([
 	await expect(
 		listInventory(both, { dealershipId: district7, ...pagination }, now),
 	).rejects.toThrow(RangeError);
+});
+it("filters sold vehicles before paging while keeping reserved stock active", async () => {
+	const ids = [id(81), id(82)];
+	await db
+		.insertInto("vehicles")
+		.values(
+			ids.map((key, i) => ({
+				id: key,
+				dealership_id: canTho,
+				stock_number: key,
+				stocked_on: i ? "2025-02-01" : "2025-01-01",
+				status: i ? ("reserved" as const) : ("sold" as const),
+				sold_at: i ? null : new Date("2025-04-01T17:00Z"),
+			})),
+		)
+		.execute();
+	try {
+		const scope = { dealershipId: canTho, pageSize: 1 };
+		const sold = await listInventory(
+			manager,
+			{ ...scope, status: "sold" },
+			now,
+		);
+		expect(sold.vehicles).toMatchObject([
+			{ daysInStock: 91, aging: null, missingPhotos: null },
+		]);
+		for (const filter of [{ agingOnly: true }, { missingPhotosOnly: true }]) {
+			const page = await listInventory(manager, { ...scope, ...filter }, now);
+			expect(page.vehicles[0]).toMatchObject({
+				status: "reserved",
+				missingPhotos: { reason: "No listing photos" },
+			});
+		}
+	} finally {
+		await db.deleteFrom("vehicles").where("id", "in", ids).execute();
+	}
 });

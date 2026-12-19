@@ -1,0 +1,80 @@
+import { sql } from "kysely";
+import { provision } from "./access";
+import { generate, makes, models, variants } from "./generate";
+import { writeSeed } from "./writer";
+
+export async function seedDemo(
+	database: "inventory_demo" | "inventory_demo_test",
+	options: Parameters<typeof generate>[0],
+	reset = false,
+) {
+	const rows = generate(options);
+	await writeSeed(database, async (trx) => {
+		const target = await sql<{
+			name: string;
+		}>`select current_database() as name`.execute(trx);
+		if (
+			!["inventory_demo", "inventory_demo_test"].includes(database) ||
+			target.rows[0].name !== database
+		)
+			throw Error("Unexpected demo target");
+		await sql`select pg_advisory_xact_lock(391028)`.execute(trx);
+		if (reset)
+			await trx
+				.deleteFrom("vehicles")
+				.where("demo_seeded", "=", true)
+				.execute();
+		await provision(trx);
+		await trx
+			.insertInto("makes")
+			.values(makes)
+			.onConflict((o) => o.column("id").doNothing())
+			.execute();
+		await trx
+			.insertInto("models")
+			.values(models)
+			.onConflict((o) => o.column("id").doNothing())
+			.execute();
+		await trx
+			.insertInto("trims")
+			.values(variants.map((v) => v.trim))
+			.onConflict((o) => o.column("id").doNothing())
+			.execute();
+		// Keep batches comfortably below PostgreSQL's parameter limit.
+		for (let offset = 0; offset < rows.length; offset += 500) {
+			const batch = rows
+				.slice(offset, offset + 500)
+				.map(({ vehicle }) => ({ ...vehicle, demo_seeded: true }));
+			const result = await trx
+				.insertInto("vehicles")
+				.values(batch)
+				.onConflict((o) =>
+					o
+						.column("id")
+						.doUpdateSet((eb) => ({
+							dealership_id: eb.ref("excluded.dealership_id"),
+							trim_id: eb.ref("excluded.trim_id"),
+							stock_number: eb.ref("excluded.stock_number"),
+							vin: eb.ref("excluded.vin"),
+							registration: eb.ref("excluded.registration"),
+							stocked_on: eb.ref("excluded.stocked_on"),
+							status: eb.ref("excluded.status"),
+							sold_at: eb.ref("excluded.sold_at"),
+							condition: eb.ref("excluded.condition"),
+							manufacture_year: eb.ref("excluded.manufacture_year"),
+							mileage_km: eb.ref("excluded.mileage_km"),
+							exterior_color: eb.ref("excluded.exterior_color"),
+							interior_color: eb.ref("excluded.interior_color"),
+							original_asking_price: eb.ref("excluded.original_asking_price"),
+							asking_price: eb.ref("excluded.asking_price"),
+							acquisition_cost: eb.ref("excluded.acquisition_cost"),
+						}))
+						.where("vehicles.demo_seeded", "=", true),
+				)
+				.executeTakeFirstOrThrow();
+			if (result.numInsertedOrUpdatedRows !== BigInt(batch.length))
+				throw Error("Demo ID collides with unrelated inventory");
+		}
+	});
+	return rows.length;
+}

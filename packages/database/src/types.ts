@@ -1,3 +1,11 @@
+import type { bodies, drives, fuels, transmissions } from "./seed/catalog";
+
+type Money = ColumnType<
+	string | null,
+	string | number | null,
+	string | number | null
+>;
+
 import type { ColumnType, Generated } from "kysely";
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
@@ -24,6 +32,9 @@ export interface DealershipsTable {
 	dealer_group_id: string;
 	name: string;
 	timezone: string;
+	address: string | null;
+	phone: string | null;
+	email: string | null;
 	created_at: Timestamp;
 	updated_at: Timestamp;
 }
@@ -54,12 +65,21 @@ export interface ModelsTable {
 export interface TrimsTable {
 	id: Generated<string>;
 	model_id: string;
+	model_year: number | null;
+	fuel_type: (typeof fuels)[number] | null;
+	transmission: (typeof transmissions)[number] | null;
+	drivetrain: (typeof drives)[number] | null;
+	body_type: (typeof bodies)[number] | null;
+	seat_count: number | null;
+	engine_displacement_cc: number | null;
+	battery_capacity_kwh: ColumnType<string | null, number | null, number | null>;
 	name: string;
 	created_at: Timestamp;
 	updated_at: Timestamp;
 }
 
 export interface VehiclesTable {
+	demo_seeded: Generated<boolean>;
 	id: Generated<string>;
 	dealership_id: string;
 	trim_id: string | null;
@@ -67,7 +87,16 @@ export interface VehiclesTable {
 	vin: string | null;
 	registration: string | null;
 	stocked_on: ColumnType<string, string, string>;
-	status: string;
+	status: "in_stock" | "reserved" | "sold";
+	condition: "new" | "used" | null;
+	manufacture_year: number | null;
+	mileage_km: number | null;
+	exterior_color: string | null;
+	interior_color: string | null;
+	asking_price: Money;
+	original_asking_price: Money;
+	acquisition_cost: Money;
+	sold_at: Date | null;
 	created_at: Timestamp;
 	updated_at: Timestamp;
 }
