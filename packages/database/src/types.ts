@@ -7,6 +7,7 @@ export interface AuthUsersTable {
 	name: string;
 	email: string;
 	email_verified: Generated<boolean>;
+	image: string | null;
 	created_at: Timestamp;
 	updated_at: Timestamp;
 }
@@ -83,6 +84,11 @@ export interface VehiclePhotosTable {
 
 export interface Database {
 	auth_users: AuthUsersTable;
+	otp_sends: {
+		email_hash: string;
+		started_at: Timestamp;
+		sends: Generated<number>;
+	};
 	dealer_groups: DealerGroupsTable;
 	dealerships: DealershipsTable;
 	dealership_memberships: DealershipMembershipsTable;

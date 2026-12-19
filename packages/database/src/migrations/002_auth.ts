@@ -30,3 +30,8 @@ create table otp_sends (
 );
 `.execute(db);
 }
+
+export async function down(db: Kysely<Database>) {
+	await sql`drop table otp_sends, auth_verifications, auth_sessions;
+alter table auth_users drop column image;`.execute(db);
+}

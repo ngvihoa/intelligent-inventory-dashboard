@@ -20,3 +20,7 @@ create table auth_accounts (
  unique ("providerId","accountId")
 )`.execute(db);
 }
+
+export async function down(db: Kysely<Database>) {
+	await sql`drop table auth_accounts;`.execute(db);
+}
