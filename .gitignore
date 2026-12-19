@@ -1,0 +1,15 @@
+# Assessment research stays local and must not be committed.
+/research/
+
+# Local T3 task state and machine-specific settings.
+/.t3-workflow/local/
+
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example

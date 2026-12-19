@@ -6,6 +6,7 @@
 - For domain language, read [`GLOSSARY.md`](GLOSSARY.md). Use its terms consistently in code, API fields, and user-facing copy.
 - For durable architecture decisions, read [`docs/adr/`](docs/adr/). Record a new ADR only for a consequential choice with real alternatives and a meaningful reason to remember it.
 - For frontend layout, tokens, and component patterns, read [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+- For test levels, boundaries, and test data rules, read [`docs/testing-strategy.md`](docs/testing-strategy.md).
 - Treat [`research/`](research/) as assessment research and reference material, not application source code.
 
 ## Keep the architecture understandable
