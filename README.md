@@ -11,11 +11,9 @@ npm install
 docker compose up -d postgres mailpit
 ```
 
-Copy `.env.example` to `.env`, then run the initial schema migration and deterministic demo seed:
+Copy `.env.example` to `.env`, then start the app:
 
 ```sh
-npm run db:migrate
-npm run db:seed
 npm run dev
 ```
 
@@ -27,9 +25,9 @@ To run the app container as well as the services, build and start Compose after 
 docker compose up --build
 ```
 
-## Database
+## Database foundation
 
-Versioned Kysely migrations live in `src/server/db/migrations`. `npm run db:migrate` applies pending migrations. `npm run db:seed` upserts a stable demo dealer group, two dealerships, provisioned managers, memberships, and vehicles. Re-running it is safe and deterministic.
+PostgreSQL runs locally through Compose, and the app has a Kysely connection boundary plus a readiness check. The domain schema, migrations, and demo seed are intentionally deferred until the separate database design discussion is settled.
 
 ## Health checks
 

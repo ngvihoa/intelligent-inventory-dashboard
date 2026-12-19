@@ -1,7 +1,7 @@
 import { Kysely, PostgresDialect } from 'kysely'
 import { Pool } from 'pg'
 
-import type { Database } from './types'
+type Database = Record<string, never>
 
 let database: Kysely<Database> | undefined
 

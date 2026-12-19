@@ -15,9 +15,7 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run build",
-    "db:migrate": "tsx scripts/db-migrate.ts",
-    "db:seed": "tsx scripts/db-seed.ts"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run build"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
@@ -25,7 +23,6 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/react-start": "1.170.1",
-    "dotenv": "^16.6.1",
     "kysely": "^0.29.10",
     "nitro": "^3.0.261211-rc",
     "pg": "^8.23.1",
@@ -43,7 +40,6 @@
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.20.0",
     "prettier": "^3.8.1",
-    "tsx": "^4.23.16",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },
