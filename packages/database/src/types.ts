@@ -24,6 +24,9 @@ export interface DealershipsTable {
 	dealer_group_id: string;
 	name: string;
 	timezone: string;
+	address: string | null;
+	phone: string | null;
+	email: string | null;
 	created_at: Timestamp;
 	updated_at: Timestamp;
 }
