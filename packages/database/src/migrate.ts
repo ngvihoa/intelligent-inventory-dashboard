@@ -4,12 +4,14 @@ import * as initial from "./migrations/001_initial";
 import * as auth from "./migrations/002_auth";
 import * as accounts from "./migrations/003_auth_accounts";
 import * as contacts from "./migrations/004_contacts";
+import * as stock from "./migrations/005_stock";
 
 const migrator = new Migrator({
 	db,
 	provider: {
 		async getMigrations() {
 			return {
+				"005_stock": stock,
 				"004_contacts": contacts,
 				"001_initial": initial,
 				"002_auth": auth,

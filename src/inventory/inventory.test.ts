@@ -53,7 +53,11 @@ const both = { id: id(21) };
 const now = new Date("2026-12-30T17:00:00Z");
 it("denies a forged scope even when filters match no rows", async () => {
 	await expect(
-		listInventory(manager, { dealershipId: district7, status: "sold" }, now),
+		listInventory(
+			manager,
+			{ dealershipId: district7, status: "sold" as const },
+			now,
+		),
 	).rejects.toThrow(DealershipAccessDenied);
 	const result = await listInventory(manager, { dealershipId: canTho }, now);
 	expect(result.vehicles.map((v) => v.stockNumber)).toEqual(["CT-2001"]);
@@ -82,14 +86,14 @@ it("combines catalog, status and photo filters before limiting", async () => {
 		pageSize: 1,
 		makeId: id(31),
 		modelId: id(42),
-		status: "in_stock",
+		status: "in_stock" as const,
 		missingPhotosOnly: true,
 	};
 	expect((await listInventory(both, input, now)).vehicles).toMatchObject([
 		{ model: "Corolla" },
 	]);
 	for (const filter of [
-		{ status: "sold" },
+		{ status: "sold" as const },
 		{ makeId: id(32) },
 		{ modelId: id(41) },
 		{ agingOnly: true },

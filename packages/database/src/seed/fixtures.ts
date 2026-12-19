@@ -25,7 +25,7 @@ const vehicles = [
 		vin: "JTNB11HK0J3000001",
 		registration: "51A-100.01",
 		stocked_on: "2026-09-01",
-		status: "in_stock",
+		status: "in_stock" as const,
 	},
 	{
 		id: "00000000-0000-4000-8000-000000000062",
@@ -35,7 +35,7 @@ const vehicles = [
 		vin: "JTDBR32E720000002",
 		registration: "51A-100.02",
 		stocked_on: "2026-12-01",
-		status: "in_stock",
+		status: "in_stock" as const,
 	},
 	{
 		id: "00000000-0000-4000-8000-000000000063",
@@ -45,7 +45,7 @@ const vehicles = [
 		vin: "JHMFC1F35JX000003",
 		registration: "65A-200.01",
 		stocked_on: "2026-08-15",
-		status: "in_stock",
+		status: "in_stock" as const,
 	},
 ];
 const demoVehicleIds = {

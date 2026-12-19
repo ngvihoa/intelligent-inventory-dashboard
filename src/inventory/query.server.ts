@@ -4,7 +4,7 @@ import { businessDate } from "./signals";
 
 export interface InventoryQuery {
 	dealershipId: string;
-	status?: string;
+	status?: "in_stock" | "reserved" | "sold";
 	makeId?: string;
 	modelId?: string;
 	agingOnly?: boolean;
