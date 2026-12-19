@@ -1,8 +1,12 @@
-import { afterAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import { db } from "../index";
 import { id, provision } from "./access";
-import { writeSeed } from "./writer";
+import { localUrl, writeSeed } from "./writer";
 
+beforeAll(() => {
+	if (process.env.DATABASE_URL !== `${localUrl}inventory_demo_test`)
+		throw Error("Use inventory_demo_test only");
+});
 afterAll(() => db.destroy());
 it("provisions the same branch permissions twice", async () => {
 	for (let i = 0; i < 2; i++) await writeSeed("inventory_demo_test", provision);
@@ -85,3 +89,91 @@ it.each([
 		}),
 	).rejects.toMatchObject({ code: "23514" });
 });
+
+import { DealershipAccessDenied } from "../../../../src/inventory/access.server";
+import { listInventory } from "../../../../src/inventory/query.server";
+import { seedDemo } from "./demo";
+
+const target = "inventory_demo_test";
+const options = { date: "2026-12-20" };
+it("refuses the wrong target before deleting anything", async () => {
+	await expect(seedDemo("inventory_demo", options, true)).rejects.toThrow(
+		"Unexpected seed database",
+	);
+});
+it("repeats identical stock, scopes pages and protects referenced stock during reset", async () => {
+	await seedDemo(target, options, true);
+	const snapshot = () =>
+		db
+			.selectFrom("vehicles")
+			.select([
+				"id",
+				"stock_number",
+				"trim_id",
+				"vin",
+				"asking_price",
+				"status",
+				"stocked_on",
+			])
+			.where("demo_seeded", "=", true)
+			.orderBy("id")
+			.execute();
+	const first = await snapshot();
+	expect(first).toHaveLength(500);
+	await seedDemo(target, options);
+	expect(await snapshot()).toEqual(first);
+	const manager = { id: id(22) },
+		scope = { dealershipId: id(12), pageSize: 3, agingOnly: true };
+	const now = new Date(options.date);
+	await expect(
+		listInventory(manager, { ...scope, dealershipId: id(11) }, now),
+	).rejects.toThrow(DealershipAccessDenied);
+	const page = await listInventory(manager, scope, now);
+	expect(page.vehicles).toHaveLength(3);
+	expect(page.vehicles.every((v) => v.aging && v.missingPhotos)).toBe(true);
+	expect(
+		(await listInventory(manager, { ...scope, page: 2 }, now)).vehicles[0].id,
+	).not.toEqual(page.vehicles[0].id);
+	const photo = await db
+		.insertInto("vehicle_photos")
+		.values({
+			vehicle_id: first[0].id,
+			object_key: "test-only/dependency",
+			sort_order: 0,
+		})
+		.returning("id")
+		.executeTakeFirstOrThrow();
+	try {
+		await expect(
+			seedDemo(target, { ...options, size: 2 }, true),
+		).rejects.toMatchObject({ code: "23503" });
+		expect(await snapshot()).toEqual(first);
+	} finally {
+		await db.deleteFrom("vehicle_photos").where("id", "=", photo.id).execute();
+	}
+	const other = await db
+		.insertInto("vehicles")
+		.values({
+			dealership_id: id(11),
+			stock_number: "EXTERNAL",
+			stocked_on: options.date,
+			status: "in_stock",
+		})
+		.returning("id")
+		.executeTakeFirstOrThrow();
+	try {
+		await seedDemo(target, { ...options, size: 2 }, true);
+		expect(await snapshot()).toHaveLength(2);
+		expect(
+			await db
+				.selectFrom("vehicles")
+				.select("id")
+				.where("id", "=", other.id)
+				.executeTakeFirst(),
+		).toEqual(other);
+		await seedDemo(target, options, true);
+		expect(await snapshot()).toEqual(first);
+	} finally {
+		await db.deleteFrom("vehicles").where("id", "=", other.id).execute();
+	}
+}, 30000);

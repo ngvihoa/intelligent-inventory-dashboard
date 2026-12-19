@@ -79,6 +79,7 @@ export interface TrimsTable {
 }
 
 export interface VehiclesTable {
+	demo_seeded: Generated<boolean>;
 	id: Generated<string>;
 	dealership_id: string;
 	trim_id: string | null;
