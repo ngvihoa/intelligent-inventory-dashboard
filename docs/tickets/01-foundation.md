@@ -1,6 +1,6 @@
 # 01 — Runnable application foundation and local services
 
-**Status:** Draft; requires ticket-plan approval.  
+**Status:** Approved.  
 **Source spec:** `docs/spec.md` — architecture, reliability, testing tools, fresh-clone acceptance.  
 **Blocks:** 02, 03.
 
