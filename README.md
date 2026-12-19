@@ -21,7 +21,9 @@ pnpm dev
 
 The app runs at `http://localhost:3000`. Mailpit's web UI is at `http://localhost:8025`; SMTP listens on port `1025`. PostgreSQL listens on port `55432` with local-only development credentials from `.env.example`. Do not reuse these credentials outside local development.
 
-The deterministic seed creates Mekong Mobility Group, two Dealerships, two provisioned Manager identities, Toyota/Honda Make/Model/Trim reference data, three Vehicles, Dealership Memberships, and photo metadata with object keys. It does not upload images or require Cloudflare R2 credentials.
+For 500 realistic vehicles, follow the [Vietnamese demo inventory guide](docs/demo-seed.md). It uses a dedicated database and preserves the development fixtures.
+
+The default fixture seed creates Mekong Mobility Group, two Dealerships, two provisioned Manager identities, Toyota/Honda Make/Model/Trim reference data, three Vehicles, Dealership Memberships, and photo metadata with object keys. It does not upload images or require Cloudflare R2 credentials.
 
 ## Manager sign-in
 
