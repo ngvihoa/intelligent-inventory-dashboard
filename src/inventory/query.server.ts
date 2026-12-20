@@ -5,11 +5,14 @@ import { businessDate } from "./signals";
 
 export const inventorySearch = z
 	.string()
+	.max(100)
 	.trim()
 	.min(1)
-	.max(100)
 	.refine((value) => !value.includes("\0"))
-	.optional();
+	.optional()
+	.describe(
+		"Literal stock number, make, model or trim text. Up to 100 characters before trimming, no NUL or blank values.",
+	);
 export interface InventoryQuery {
 	dealershipId: string;
 	search?: string;

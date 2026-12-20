@@ -75,6 +75,7 @@ it("paginates and combines stock, catalog and signal filters", async () => {
 });
 it.each([
 	"search=%00",
+	`search=${"+".repeat(100)}x`,
 	`search=${"x".repeat(101)}`,
 	"page=0",
 	"page=1.5",
@@ -120,6 +121,9 @@ it("serves the public contract with cookie security, query constraints and respo
 	);
 	const properties =
 		operation.responses[200].content["application/json"].schema.properties;
+	expect(properties.summary.description).toContain("Unfiltered");
+	expect(properties.summary.properties.total.minimum).toBe(0);
+	expect(properties.catalog.description).toContain("before filtering");
 	expect(properties.summary.required).toEqual(
 		expect.arrayContaining(["aging", "total", "missingPhotos"]),
 	);

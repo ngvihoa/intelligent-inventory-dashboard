@@ -109,19 +109,27 @@ export const router = {
 			z.object({
 				page: z.int().positive(),
 				pageSize: z.int().min(1).max(100),
-				summary: z.object({
-					total: z.int(),
-					aging: z.int(),
-					missingPhotos: z.int(),
-				}),
-				catalog: z.array(
-					z.object({
-						makeId: z.uuid(),
-						make: z.string(),
-						modelId: z.uuid(),
-						model: z.string(),
-					}),
-				),
+				summary: z
+					.object({
+						total: z.int().nonnegative(),
+						aging: z.int().nonnegative(),
+						missingPhotos: z.int().nonnegative(),
+					})
+					.describe(
+						"Unfiltered dealership counts. Total includes sold vehicles. Both signals exclude sales.",
+					),
+				catalog: z
+					.array(
+						z.object({
+							makeId: z.uuid(),
+							make: z.string(),
+							modelId: z.uuid(),
+							model: z.string(),
+						}),
+					)
+					.describe(
+						"Make and model choices in this dealership before filtering.",
+					),
 				hasNextPage: z.boolean(),
 				vehicles: z.array(vehicle),
 			}),
