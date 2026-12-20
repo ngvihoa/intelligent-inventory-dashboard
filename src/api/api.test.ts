@@ -1,7 +1,8 @@
-import { authPool, db } from "@inventory/database";
+import { db } from "@inventory/database";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createManagerService, managerService } from "../auth/service.server";
 import * as signals from "../inventory/signals";
+import { recoverFixtures } from "../testFixtures";
 import { api, prefix } from "./http.server";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-0000000000${suffix}`;
@@ -20,12 +21,7 @@ async function login(email: string) {
 	return response.headers.getSetCookie()[0].split(";")[0];
 }
 beforeAll(async () => {
-	if (
-		process.env.DATABASE_URL !==
-		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
-	)
-		throw Error("Use local inventory_test only");
-	await authPool.query("truncate auth_sessions, auth_verifications, otp_sends");
+	await recoverFixtures({ resetAuth: true });
 	linh = await login("linh.nguyen@example.test");
 	minh = await login("minh.tran@example.test");
 });

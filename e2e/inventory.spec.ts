@@ -1,9 +1,10 @@
 import { db } from "@inventory/database";
 import { expect, test } from "@playwright/test";
+import { browserVehicleIds, recoverFixtures } from "../src/testFixtures";
 
 const dealershipId = "00000000-0000-4000-8000-000000000011";
-const fixtures = Array.from({ length: 26 }, (_, i) => ({
-	id: `00000000-0000-4000-8000-0000000005${String(i).padStart(2, "0")}`,
+const fixtures = browserVehicleIds.map((id, i) => ({
+	id,
 	dealership_id: dealershipId,
 	stock_number: `E2E-${i}`,
 	status: "reserved" as const,
@@ -21,8 +22,7 @@ async function removeFixtures() {
 		.execute();
 }
 test.beforeEach(async () => {
-	await removeFixtures();
-	await db.deleteFrom("otp_sends").execute();
+	await recoverFixtures({ resetAuth: true });
 	await db.insertInto("vehicles").values(fixtures).execute();
 });
 test.afterEach(removeFixtures);

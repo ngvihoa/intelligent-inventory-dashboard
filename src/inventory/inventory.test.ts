@@ -2,6 +2,7 @@ import { db } from "@inventory/database";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { down as rollbackRevocation } from "../../packages/database/src/migrations/008_revoke_membership";
 import { writeFixtures } from "../../packages/database/src/seed/fixtures";
+import { recoverFixtures } from "../testFixtures";
 import {
 	DealershipAccessDenied,
 	listDealerships,
@@ -13,13 +14,7 @@ const manager = { id: id(22) };
 const district7 = id(11);
 const canTho = id(12);
 
-beforeAll(() => {
-	if (
-		process.env.DATABASE_URL !==
-		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
-	)
-		throw Error("Use local inventory_test only");
-});
+beforeAll(() => recoverFixtures());
 afterAll(() => db.destroy());
 
 it("lists only assigned dealerships and rejects a substituted dealership ID", async () => {
@@ -248,4 +243,37 @@ it("normalizes search and rejects invalid terms before database reads", async ()
 		await expect(
 			listInventory(manager, { ...scope, search }, now),
 		).rejects.toMatchObject({ name: "ZodError" });
+});
+
+it("recovers interrupted browser and membership checks without changing the seed policy", async () => {
+	await db
+		.insertInto("vehicles")
+		.values({
+			id: id(88),
+			dealership_id: canTho,
+			stock_number: "API-88",
+			stocked_on: "2000-01-01",
+			status: "reserved",
+		})
+		.execute();
+	await db
+		.insertInto("proposed_actions")
+		.values({
+			id: id(89),
+			vehicle_id: id(88),
+			dealership_id: canTho,
+			manager_id: manager.id,
+			status: "proposed",
+		})
+		.execute();
+	await db
+		.updateTable("dealership_memberships")
+		.set({ revoked_at: now })
+		.where("manager_id", "=", manager.id)
+		.where("dealership_id", "=", canTho)
+		.execute();
+	await recoverFixtures();
+	expect(
+		(await listInventory(manager, { dealershipId: canTho }, now)).summary.total,
+	).toBe(1);
 });
