@@ -216,7 +216,10 @@ function VehicleDetail({
 			<div className="space-y-4 p-4 sm:p-6">
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					{info["Signals & photos"]}
-					<p>Days in stock · {info["Days in stock"]}</p>
+					{!vehicle.aging && <p>Days in stock · {info["Days in stock"]}</p>}
+					{vehicle.mileageKm != null && (
+						<p>{vehicle.mileageKm.toLocaleString()} km</p>
+					)}
 				</div>
 				{error ? (
 					<Failure error={error} retry={retry} />

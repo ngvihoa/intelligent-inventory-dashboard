@@ -8,7 +8,11 @@ const fixtures = browserVehicleIds.map((id, i) => ({
 	dealership_id: dealershipId,
 	stock_number: `E2E-${i}`,
 	status: "reserved" as const,
-	stocked_on: "2000-01-01",
+	stocked_on: "2025-09-01",
+	trim_id: "00000000-0000-4000-8000-000000000051",
+	manufacture_year: 2023,
+	mileage_km: 24500,
+	asking_price: "820000000",
 }));
 test.beforeEach(async () => {
 	await recoverFixtures({ resetAuth: true });
@@ -86,7 +90,8 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		await expect(open).toBeVisible();
 		await capture("dashboard");
 		await open.press("Enter");
-		const panel = page.getByRole("dialog");
+		const panel = page.getByRole("dialog", { name: /Toyota Camry/ });
+		await expect(panel.getByText(/820.000.000/)).toBeVisible();
 		await expect(panel.getByText("Review photos")).toBeVisible();
 		await expect(panel.getByText(/No listing photos/)).toBeVisible();
 		await capture("detail");
