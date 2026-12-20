@@ -3,7 +3,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./media": "./src/media/index.ts"
 	},
 	"scripts": {
 		"db:migrate": "tsx src/migrate.ts",

@@ -1,7 +1,15 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { createManagerService } from "../../../../src/auth/service.server";
 import { DealershipAccessDenied } from "../../../../src/inventory/access.server";
+import {
+	readVehiclePhoto,
+	SignInRequired,
+} from "../../../../src/inventory/photos.server";
 import { listInventory } from "../../../../src/inventory/query.server";
 import { db } from "../index";
+import { localStorage } from "../media/storage";
 import { id, provision } from "./access";
 import { seedDemo } from "./demo";
 import { localUrl, writeSeed } from "./writer";
@@ -256,3 +264,63 @@ it("rolls back failed photo pairs and recovers on retry", async () => {
 	).toHaveLength(27);
 	await seedDemo(target, options, true);
 }, 60000);
+it("authorizes both photo sizes from a real session before accessing storage", async () => {
+	await seedDemo(target, options, true);
+	const email = "minh.tran@example.test";
+	let code = "";
+	const auth = createManagerService(async (_, otp) => {
+		code = otp;
+	});
+	const headers = new Headers({ origin: auth.origin });
+	await auth.send(email, headers);
+	const response = await auth.verify(email, code, headers);
+	const cookie = response.headers.get("set-cookie")?.split(";")[0];
+	if (!cookie) throw Error("Missing session");
+	const manager = { id: id(22) };
+	const page = await listInventory(manager, {
+		dealershipId: id(12),
+		pageSize: 100,
+	});
+	const withPhotos = page.vehicles.filter((v) => v.photoIds.length > 0);
+	const v = withPhotos[0];
+	const input = {
+		dealershipId: id(12),
+		vehicleId: v.id,
+		photoId: v.photoIds[0],
+		variant: "thumbnail" as const,
+	};
+	const store = localStorage(join(tmpdir(), "keyloop-demo-test"));
+	const view = vi.spyOn(store, "view");
+	await expect(readVehiclePhoto(headers, input, store)).rejects.toThrow(
+		SignInRequired,
+	);
+	headers.set("cookie", cookie);
+	try {
+		for (const change of [
+			{ dealershipId: id(11) },
+			{ vehicleId: withPhotos[1].id },
+			{ photoId: withPhotos[1].photoIds[0] },
+		]) {
+			await expect(
+				readVehiclePhoto(headers, { ...input, ...change }, store),
+			).rejects.toThrow(DealershipAccessDenied);
+		}
+		await expect(
+			readVehiclePhoto(headers, { ...input, photoId: "../x" }, store),
+		).rejects.toThrow();
+		expect(view).not.toHaveBeenCalled();
+		for (const variant of ["thumbnail", "full"] as const) {
+			const result = await readVehiclePhoto(
+				headers,
+				{ ...input, variant },
+				store,
+			);
+			if (!("bytes" in result)) throw Error("Expected local file");
+			expect(result.bytes.toString("ascii", 8, 12)).toBe("WEBP");
+		}
+		expect(view.mock.calls[0][0]).toMatch(/-thumb\.webp$/);
+		expect(view.mock.calls[1][0]).not.toContain("thumb");
+	} finally {
+		await auth.logout(headers);
+	}
+}, 45000);
