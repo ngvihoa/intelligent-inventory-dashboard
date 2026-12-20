@@ -206,7 +206,11 @@ function Review({ dealershipId }: { dealershipId: string }) {
 					) : !data ? (
 						<output>Loading inventory…</output>
 					) : data.vehicles.length ? (
-						<VehicleList dealershipId={dealershipId} vehicles={data.vehicles} />
+						<VehicleList
+							pending={pending}
+							dealershipId={dealershipId}
+							vehicles={data.vehicles}
+						/>
 					) : (
 						<output>No matching vehicles. Try changing your filters.</output>
 					)}

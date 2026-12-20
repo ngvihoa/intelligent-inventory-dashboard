@@ -62,6 +62,62 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 	const dealership = page.getByRole("combobox", { name: "Dealership" });
 	await dealership.press("End");
 	await expect(dealership).toHaveValue(dealershipId);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.getByRole("searchbox").fill("E2E-0");
+	for (const [device, width, height, note] of [
+		["desktop", 1440, 960, "Schedule a photo shoot"],
+		["mobile", 390, 844, "Photographer confirmed"],
+	] as const) {
+		await page.setViewportSize({ width, height });
+		const capture = async (state: string) => {
+			if (process.env.QA_SCREENSHOTS)
+				await page.screenshot({
+					path: `${process.env.QA_SCREENSHOTS}/${device}-${state}.png`,
+					fullPage: state === "dashboard",
+				});
+		};
+		const open = page.getByRole("button", {
+			name: "Review actions for E2E-0",
+			exact: true,
+		});
+		await expect(
+			page.getByRole("button", { name: /Review actions for/ }),
+		).toHaveCount(1);
+		await expect(open).toBeVisible();
+		await capture("dashboard");
+		await open.press("Enter");
+		const panel = page.getByRole("dialog");
+		await expect(panel.getByText("Review photos")).toBeVisible();
+		await expect(panel.getByText(/No listing photos/)).toBeVisible();
+		await capture("detail");
+		const submit = panel.getByRole("button", { name: "Record proposal" });
+		await submit.press("Enter");
+		await expect(panel.getByRole("alert")).toHaveText(
+			"Choose an action status.",
+		);
+		await capture("validation");
+		await panel.getByLabel("Action status").selectOption("in_progress");
+		await panel.getByLabel(/Manager note/).fill(note);
+		await submit.press("Enter");
+		await expect(panel.getByText("Proposal recorded.")).toBeVisible();
+		const latest = panel.getByRole("listitem").first();
+		await expect(latest).toContainText(note);
+		await expect(latest).toContainText("Linh Nguyen");
+		await expect(latest.locator("time")).toHaveAttribute("datetime", /T/);
+		await expect(panel.getByText("Review photos")).toBeVisible();
+		expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+			true,
+		);
+		await capture("history");
+		await page.keyboard.press("Escape");
+		await expect(open).toBeFocused();
+		await expect(page.getByText(/In progress .*Linh Nguyen/)).toBeVisible();
+		await open.press("Enter");
+		await expect(latest).toContainText(note);
+		await panel.getByText("Close").click();
+		await expect(page.getByRole("searchbox")).toHaveValue("E2E-0");
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.getByRole("searchbox").fill("E2E-");
 	await page.getByLabel(/Aging only/).press("Space");
 	await expect(page.getByText(/Aging · In stock \d+ days/)).toHaveCount(25);

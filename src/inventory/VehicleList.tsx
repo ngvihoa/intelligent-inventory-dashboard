@@ -54,9 +54,11 @@ function title(v: Vehicle) {
 }
 export function VehicleList({
 	vehicles,
+	pending,
 	dealershipId,
 }: {
 	vehicles: Vehicle[];
+	pending: boolean;
 	dealershipId: string;
 }) {
 	const [updates, update] = useState<Record<string, Action>>({});
@@ -81,6 +83,7 @@ export function VehicleList({
 					type="button"
 					className="mt-2 py-1 font-semibold text-primary underline underline-offset-4"
 					aria-label={`Review actions for ${v.stockNumber}`}
+					disabled={pending}
 					onClick={() => select(v)}
 				>
 					Review actions
