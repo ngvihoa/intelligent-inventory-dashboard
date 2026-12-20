@@ -118,6 +118,16 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 			.orderBy("id")
 			.execute();
 	const first = await snapshot();
+	expect(
+		await db.selectFrom("vehicle_photos").select("id").execute(),
+	).toHaveLength(675);
+	expect(
+		await db
+			.selectFrom("makes")
+			.select("id")
+			.where("logo_object_key", "is not", null)
+			.execute(),
+	).toHaveLength(15);
 	expect(first).toHaveLength(500);
 	await seedDemo(target, options);
 	expect(await snapshot()).toEqual(first);
@@ -129,7 +139,7 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 	).rejects.toThrow(DealershipAccessDenied);
 	const page = await listInventory(manager, scope, now);
 	expect(page.vehicles).toHaveLength(3);
-	expect(page.vehicles.every((v) => v.aging && v.missingPhotos)).toBe(true);
+	expect(page.vehicles.every((v) => v.aging)).toBe(true);
 	expect(
 		(await listInventory(manager, { ...scope, page: 2 }, now)).vehicles[0].id,
 	).not.toEqual(page.vehicles[0].id);
@@ -175,7 +185,7 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 	} finally {
 		await db.deleteFrom("vehicles").where("id", "=", other.id).execute();
 	}
-}, 30000);
+}, 90000);
 it("rolls back earlier batches if a later ID belongs to external stock", async () => {
 	await seedDemo(target, options, true);
 	const before = await db
@@ -209,3 +219,40 @@ it("rolls back earlier batches if a later ID belongs to external stock", async (
 		await db.deleteFrom("vehicles").where("id", "=", external).execute();
 	}
 }, 15000);
+it("rolls back failed photo pairs and recovers on retry", async () => {
+	const before = await db
+		.selectFrom("vehicle_photos")
+		.select("object_key")
+		.orderBy("object_key")
+		.execute();
+	let failed = false;
+	await expect(
+		seedDemo(target, { ...options, seed: 8, size: 20 }, true, {
+			async put(key) {
+				if (key.endsWith("-thumb.webp")) {
+					failed = true;
+					throw Error("interrupted");
+				}
+			},
+			async view() {
+				throw Error("unused");
+			},
+			async remove() {
+				throw Error("unused");
+			},
+		}),
+	).rejects.toThrow("interrupted");
+	expect(failed).toBe(true);
+	expect(
+		await db
+			.selectFrom("vehicle_photos")
+			.select("object_key")
+			.orderBy("object_key")
+			.execute(),
+	).toEqual(before);
+	await seedDemo(target, { ...options, seed: 8, size: 20 }, true);
+	expect(
+		await db.selectFrom("vehicle_photos").select("id").execute(),
+	).toHaveLength(27);
+	await seedDemo(target, options, true);
+}, 60000);

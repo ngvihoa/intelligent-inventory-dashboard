@@ -1,4 +1,9 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { sql } from "kysely";
+import { storageFromEnv } from "../media/r2";
+import { localStorage, type Storage } from "../media/storage";
+import { cleanPhotos, detachPhotos, syncPhotos } from "../media/sync";
 import { provision } from "./access";
 import { generate, makes, models, variants } from "./generate";
 import { writeSeed } from "./writer";
@@ -7,8 +12,12 @@ export async function seedDemo(
 	database: "inventory_demo" | "inventory_demo_test",
 	options: Parameters<typeof generate>[0],
 	reset = false,
+	storage: Storage = database === "inventory_demo_test"
+		? localStorage(join(tmpdir(), "keyloop-demo-test"))
+		: storageFromEnv(),
 ) {
 	const rows = generate(options);
+	let stale = new Set<string>();
 	await writeSeed(database, async (trx) => {
 		const target = await sql<{
 			name: string;
@@ -19,6 +28,7 @@ export async function seedDemo(
 		)
 			throw Error("Unexpected demo target");
 		await sql`select pg_advisory_xact_lock(391028)`.execute(trx);
+		stale = await detachPhotos(trx, rows, reset);
 		if (reset)
 			await trx
 				.deleteFrom("vehicles")
@@ -27,8 +37,20 @@ export async function seedDemo(
 		await provision(trx);
 		await trx
 			.insertInto("makes")
-			.values(makes)
-			.onConflict((o) => o.column("id").doNothing())
+			.values(
+				makes.map((m) => ({
+					...m,
+					logo_object_key: `makes/${m.name.toLowerCase()}.webp`,
+				})),
+			)
+			.onConflict((o) =>
+				o
+					.column("id")
+					.doUpdateSet((eb) => ({
+						logo_object_key: eb.ref("excluded.logo_object_key"),
+					}))
+					.where("makes.logo_object_key", "is", null),
+			)
 			.execute();
 		await trx
 			.insertInto("models")
@@ -75,6 +97,12 @@ export async function seedDemo(
 			if (result.numInsertedOrUpdatedRows !== BigInt(batch.length))
 				throw Error("Demo ID collides with unrelated inventory");
 		}
+		await syncPhotos(trx, rows, storage, stale);
 	});
+	if (stale.size)
+		await writeSeed(database, async (trx) => {
+			await sql`select pg_advisory_xact_lock(391028)`.execute(trx);
+			await cleanPhotos(trx, storage, stale);
+		});
 	return rows.length;
 }
