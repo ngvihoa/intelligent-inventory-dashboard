@@ -4,7 +4,7 @@ import { businessDate } from "./signals";
 
 export interface InventoryQuery {
 	dealershipId: string;
-	status?: string;
+	status?: "in_stock" | "reserved" | "sold";
 	makeId?: string;
 	modelId?: string;
 	agingOnly?: boolean;
@@ -49,20 +49,18 @@ export async function listInventory(
 			"vehicle.id",
 			"vehicle.stock_number as stockNumber",
 			"vehicle.status",
+			"vehicle.sold_at as soldAt",
 			"make.name as make",
 			"model.name as model",
 			"trim.name as trim",
 			sql<string>`to_char(vehicle.stocked_on, 'YYYY-MM-DD')`.as("stockedOn"),
 		])
-		.select((eb) =>
-			eb
-				.exists(
-					eb
-						.selectFrom("vehicle_photos")
-						.select("id")
-						.whereRef("vehicle_id", "=", "vehicle.id"),
-				)
-				.as("hasPhotos"),
+		.select(
+			sql<
+				string[]
+			>`array(select p.id from vehicle_photos p where p.vehicle_id = vehicle.id order by p.sort_order, p.id)`.as(
+				"photoIds",
+			),
 		);
 	if (input.status !== undefined)
 		query = query.where("vehicle.status", "=", input.status);
@@ -70,11 +68,13 @@ export async function listInventory(
 		query = query.where("make.id", "=", input.makeId);
 	if (input.modelId !== undefined)
 		query = query.where("model.id", "=", input.modelId);
+	if (input.agingOnly || input.missingPhotosOnly)
+		query = query.where("vehicle.status", "!=", "sold");
 	if (input.agingOnly)
 		query = query.where("vehicle.stocked_on", "<", date.agingBefore);
 	let filtered = db.selectFrom(query.as("inventory")).selectAll();
 	if (input.missingPhotosOnly)
-		filtered = filtered.where("hasPhotos", "=", false);
+		filtered = filtered.where(sql<boolean>`cardinality("photoIds") = 0`);
 	const rows = await filtered
 		.orderBy("stockedOn")
 		.orderBy("id")
@@ -85,9 +85,14 @@ export async function listInventory(
 		page,
 		pageSize,
 		hasNextPage: rows.length > pageSize,
-		vehicles: rows.slice(0, pageSize).map(({ hasPhotos, ...vehicle }) => ({
+		vehicles: rows.slice(0, pageSize).map((vehicle) => ({
 			...vehicle,
-			...date.signals(vehicle.stockedOn, Boolean(hasPhotos)),
+			...date.signals(
+				vehicle.stockedOn,
+				vehicle.photoIds.length > 0,
+				vehicle.soldAt,
+				vehicle.status === "sold",
+			),
 		})),
 	};
 }

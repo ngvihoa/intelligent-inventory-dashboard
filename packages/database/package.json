@@ -2,19 +2,27 @@
 	"name": "@inventory/database",
 	"private": true,
 	"type": "module",
-	"exports": { ".": "./src/index.ts" },
+	"exports": {
+		".": "./src/index.ts",
+		"./media": "./src/media/index.ts"
+	},
 	"scripts": {
 		"db:migrate": "tsx src/migrate.ts",
 		"db:seed": "tsx src/seed.ts",
 		"db:setup": "pnpm db:migrate && pnpm db:seed"
 	},
 	"dependencies": {
+		"@aws-sdk/client-s3": "^3.1194.0",
+		"@aws-sdk/s3-request-presigner": "^3.1194.0",
 		"dotenv": "^18.0.10",
 		"kysely": "^0.29.10",
-		"pg": "^8.23.1"
+		"pg": "^8.23.1",
+		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
+		"@faker-js/faker": "10",
 		"@types/pg": "^8.23.1",
-		"tsx": "^4.23.16"
+		"tsx": "^4.23.16",
+		"zod": "4.6.7"
 	}
 }
