@@ -1,4 +1,5 @@
 import { db, sql } from "@inventory/database";
+import { z } from "zod";
 import { type Manager, requireDealership } from "./access.server";
 import { businessDate } from "./signals";
 
@@ -19,6 +20,8 @@ export async function listInventory(
 	now = new Date(),
 ) {
 	const { dealershipId, page = 1, pageSize = 25 } = input;
+	z.uuid().optional().parse(input.makeId);
+	z.uuid().optional().parse(input.modelId);
 	const offset = (page - 1) * pageSize;
 	if (
 		!Number.isSafeInteger(page) ||

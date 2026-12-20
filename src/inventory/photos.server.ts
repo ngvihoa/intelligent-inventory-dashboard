@@ -16,6 +16,7 @@ const request = z.strictObject({
 });
 export class SignInRequired extends Error {}
 
+let defaultStorage: Storage | undefined;
 export async function readVehiclePhoto(
 	headers: Headers,
 	input: z.input<typeof request>,
@@ -41,5 +42,7 @@ export async function readVehiclePhoto(
 	if (!photo) throw new DealershipAccessDenied();
 	const key =
 		variant === "thumbnail" ? thumbnail(photo.object_key) : photo.object_key;
-	return (storage ?? storageFromEnv()).view(key);
+	if (storage) return storage.view(key);
+	defaultStorage ??= storageFromEnv();
+	return defaultStorage.view(key);
 }

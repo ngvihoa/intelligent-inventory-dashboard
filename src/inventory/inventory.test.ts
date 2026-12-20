@@ -156,3 +156,12 @@ it("filters sold vehicles before paging while keeping reserved stock active", as
 		await db.deleteFrom("vehicles").where("id", "in", ids).execute();
 	}
 });
+it.each([
+	{ dealershipId: "bad" },
+	{ makeId: "bad" },
+	{ modelId: "bad" },
+])("rejects malformed UUIDs before SQL %o", async (invalid) => {
+	await expect(
+		listInventory(manager, { dealershipId: canTho, ...invalid }, now),
+	).rejects.toMatchObject({ name: "ZodError" });
+});

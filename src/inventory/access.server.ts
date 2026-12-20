@@ -1,4 +1,5 @@
 import { db } from "@inventory/database";
+import { z } from "zod";
 
 export type Manager = { id: string };
 export class DealershipAccessDenied extends Error {}
@@ -24,6 +25,7 @@ export async function requireDealership(
 	manager: Manager,
 	dealershipId: string,
 ) {
+	z.uuid().parse(dealershipId);
 	const dealership = await memberships(manager)
 		.where("dealership.id", "=", dealershipId)
 		.executeTakeFirst();
