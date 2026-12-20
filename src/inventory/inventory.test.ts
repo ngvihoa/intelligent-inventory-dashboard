@@ -1,4 +1,4 @@
-import { db } from "@inventory/database";
+import { db, sql } from "@inventory/database";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { down as rollbackRevocation } from "../../packages/database/src/migrations/008_revoke_membership";
 import { writeFixtures } from "../../packages/database/src/seed/fixtures";
@@ -192,6 +192,12 @@ it("selects one attributed proposal per vehicle, breaking timestamp ties by ID",
 		])
 		.execute();
 	try {
+		await expect(
+			db.transaction().execute(async (trx) => {
+				await sql`truncate proposed_actions`.execute(trx);
+				throw Error("Unexpected history truncation");
+			}),
+		).rejects.toMatchObject({ code: "23514" });
 		for (const change of [
 			db
 				.updateTable("proposed_actions")
