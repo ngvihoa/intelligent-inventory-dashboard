@@ -1,12 +1,11 @@
+import type { ColumnType, Generated } from "kysely";
 import type { bodies, drives, fuels, transmissions } from "./seed/catalog";
 
-type Money = ColumnType<
+type PgBigInt = ColumnType<
 	string | null,
 	string | number | null,
 	string | number | null
 >;
-
-import type { ColumnType, Generated } from "kysely";
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
@@ -93,9 +92,9 @@ export interface VehiclesTable {
 	mileage_km: number | null;
 	exterior_color: string | null;
 	interior_color: string | null;
-	asking_price: Money;
-	original_asking_price: Money;
-	acquisition_cost: Money;
+	asking_price: PgBigInt;
+	original_asking_price: PgBigInt;
+	acquisition_cost: PgBigInt;
 	sold_at: Date | null;
 	created_at: Timestamp;
 	updated_at: Timestamp;
@@ -107,7 +106,7 @@ export interface VehiclePhotosTable {
 	object_key: string;
 	sort_order: number;
 	content_type: string | null;
-	byte_size: number | null;
+	byte_size: PgBigInt;
 	created_at: Timestamp;
 }
 

@@ -54,7 +54,7 @@
     {"model":"Everest","body":"suv","seats":7,"trims":[["Ambiente",2025,1099,"automatic","rwd","diesel",1996,null],["Sport",2025,1178,"automatic","rwd","diesel",1996,null],["Titanium 4x2",2025,1299,"automatic","rwd","diesel",1996,null],["Titanium 4x4",2025,1468,"automatic","4wd","diesel",1996,null]]},
     {"model":"Territory","body":"crossover","seats":5,"trims":[["Trend",2025,759,"dct","fwd","petrol",1490,null],["Titanium",2025,849,"dct","fwd","petrol",1490,null],["Titanium X",2025,889,"dct","fwd","petrol",1490,null]]}
   ]},
-  {"make":"VinFast","source":"https://vinfastauto.com/vn vi/mua-xe-o-to-dien-truc-tuyen","models":[
+  {"make":"VinFast","source":"https://vinfastauto.com/vn_vi/mua-xe-o-to-dien-truc-tuyen","models":[
     {"model":"VF 3","body":"suv","seats":4,"trims":[["Base",2025,299,"single_speed","rwd","electric",null,18.64]]},
     {"model":"VF 5","body":"suv","seats":5,"trims":[["Plus",2025,529,"single_speed","fwd","electric",null,37.23]]},
     {"model":"VF 6","body":"crossover","seats":5,"trims":[["Eco",2025,689,"single_speed","fwd","electric",null,59.6],["Plus",2025,749,"single_speed","fwd","electric",null,59.6]]},
@@ -70,7 +70,7 @@
     {"model":"3 Series","body":"sedan","seats":5,"trims":[["320i Sport Line",2025,1499,"automatic","rwd","petrol",1998,null],["320i M Sport",2025,1699,"automatic","rwd","petrol",1998,null],["330i M Sport",2025,1899,"automatic","rwd","petrol",1998,null]]},
     {"model":"5 Series","body":"sedan","seats":5,"trims":[["520i",2024,1979,"automatic","rwd","petrol",1998,null],["520i M Sport",2024,2209,"automatic","rwd","petrol",1998,null]]}
   ]},
-  {"make":"Audi","source":"https://media.audi.com/is/content/audi/country/vn/assets/catalogs/audi-q5/AudiQ5 2024 VN NoPR 06Aug24.pdf","models":[
+  {"make":"Audi","source":"https://media.audi.com/is/content/audi/country/vn/assets/catalogs/audi-q5/AudiQ5_2024_VN_NoPR_06Aug24.pdf","models":[
     {"model":"Q5","body":"suv","seats":5,"trims":[["45 TFSI quattro",2024,2290,"dct","awd","hybrid",1984,null]]}
   ]},
   {"make":"Peugeot","source":"https://www.peugeotvietnam.vn/","models":[
