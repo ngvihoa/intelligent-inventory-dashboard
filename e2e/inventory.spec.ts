@@ -120,6 +120,7 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		await open.press("Enter");
 		await expect(latest).toContainText(note);
 		await panel.getByText("Close").click();
+		await expect(open).toBeFocused();
 		await expect(page.getByRole("searchbox")).toHaveValue("E2E-0");
 	}
 	await page.setViewportSize({ width: 1280, height: 800 });

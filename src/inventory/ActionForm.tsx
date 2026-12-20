@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { actionStatus } from "../actions/proposal";
 import type { Action } from "./VehicleList";
 
@@ -13,6 +13,7 @@ export function ActionForm({
 	setSaving: (value: boolean) => void;
 	onSaved: (action: Action) => void;
 }) {
+	const errorId = useId();
 	const inFlight = useRef(false);
 	const [accessError, setAccessError] = useState(false);
 	const [status, setStatus] = useState("");
@@ -102,6 +103,7 @@ export function ActionForm({
 						className="field"
 						aria-required="true"
 						aria-invalid={invalidStatus}
+						aria-describedby={invalidStatus ? errorId : undefined}
 						value={status}
 						onChange={(e) => setStatus(e.target.value)}
 					>
@@ -121,6 +123,7 @@ export function ActionForm({
 						className="field"
 						value={note}
 						aria-invalid={invalidNote}
+						aria-describedby={invalidNote ? errorId : undefined}
 						onChange={(e) => setNote(e.target.value)}
 					/>
 				</label>
@@ -134,7 +137,7 @@ export function ActionForm({
 					{saving ? "Recording…" : "Record proposal"}
 				</button>
 				{error && (
-					<p role="alert" className="text-destructive">
+					<p id={errorId} role="alert" className="text-destructive">
 						{error}
 						{accessError && (
 							<button
