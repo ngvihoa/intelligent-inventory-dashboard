@@ -79,16 +79,18 @@ export function VehicleList({
 					{v.stockNumber}
 					{v.mileageKm !== null && ` · ${v.mileageKm.toLocaleString()} km`}
 				</span>
-				<button
-					type="button"
-					className="mt-2 py-1 font-semibold text-primary underline underline-offset-4"
-					aria-label={`Review actions for ${v.stockNumber}`}
-					disabled={pending}
-					onClick={() => select(v)}
-				>
-					Review actions
-				</button>
 			</>
+		),
+		trigger: (
+			<button
+				type="button"
+				className="py-2 font-semibold text-primary underline underline-offset-4"
+				aria-label={`Review actions for ${v.stockNumber}`}
+				disabled={pending}
+				onClick={() => select(v)}
+			>
+				Review actions
+			</button>
 		),
 		cells: Object.entries(
 			fields({
@@ -101,9 +103,10 @@ export function VehicleList({
 		<>
 			{!desktop ? (
 				<ul aria-label="Vehicles" className="space-y-3 text-sm">
-					{rows.map(({ id, style, cells, identity }) => (
+					{rows.map(({ id, style, cells, identity, trigger }) => (
 						<li key={id} className={cn(style, "rounded-lg p-4")}>
 							<h3 className="font-semibold">{identity}</h3>
+							{trigger}
 							<dl>
 								{cells.map(([title, value]) => (
 									<div key={title} className="mt-2">
@@ -128,10 +131,13 @@ export function VehicleList({
 										{title}
 									</th>
 								))}
+								<th scope="col" className="p-3 text-muted">
+									Actions
+								</th>
 							</tr>
 						</thead>
 						<tbody>
-							{rows.map(({ id, style, cells, identity }) => (
+							{rows.map(({ id, style, cells, identity, trigger }) => (
 								<tr key={id} className={cn(style, "align-top")}>
 									<th scope="row" className="p-3">
 										{identity}
@@ -141,6 +147,7 @@ export function VehicleList({
 											{value}
 										</td>
 									))}
+									<td className="px-3 py-1">{trigger}</td>
 								</tr>
 							))}
 						</tbody>
@@ -149,6 +156,7 @@ export function VehicleList({
 			)}
 			{selected && (
 				<VehicleDetail
+					key={selected.id}
 					vehicle={selected}
 					dealershipId={dealershipId}
 					onSaved={(action) =>
@@ -187,6 +195,9 @@ function VehicleDetail({
 	return (
 		<dialog
 			ref={ref}
+			onClose={(event) => {
+				if (!event.currentTarget.open) close();
+			}}
 			onCancel={(event) => {
 				if (saving) event.preventDefault();
 				else close();
@@ -262,7 +273,9 @@ function History({ actions }: { actions: Action[] }) {
 								{action.status[0].toUpperCase() +
 									action.status.slice(1).replaceAll("_", " ")}
 							</p>
-							<p className="whitespace-pre-wrap">{action.note}</p>
+							{action.note && (
+								<p className="whitespace-pre-wrap">{action.note}</p>
+							)}
 							<p className="mt-1 text-xs text-muted">
 								{action.managerName} ·{" "}
 								<time dateTime={action.createdAt}>

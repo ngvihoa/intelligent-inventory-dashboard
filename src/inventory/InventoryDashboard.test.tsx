@@ -62,6 +62,11 @@ function setup(
 	return user;
 }
 it("offers only memberships and clears old rows on switch", async () => {
+	vi.stubGlobal("matchMedia", () => ({
+		matches: false,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	}));
 	const user = setup((p) =>
 		Response.json(
 			p.get("dealershipId") === "a"
@@ -71,6 +76,7 @@ it("offers only memberships and clears old rows on switch", async () => {
 	);
 	expect(screen.getByText(/Loading dealerships/)).toBeTruthy();
 	await screen.findByText("Q7");
+	expect(screen.getByRole("heading", { name: "Toyota Camry Q7" })).toBeTruthy();
 	expect(screen.getByText("32")).toBeTruthy();
 	expect(screen.getByText(/In stock 94 days/)).toBeTruthy();
 	expect(screen.getByText(/No listing photos/)).toBeTruthy();
@@ -239,7 +245,7 @@ it("presents vehicle identity and signals under desktop table headers", async ()
 		screen.getByRole("columnheader", { name: "Signals & photos" }),
 	).toBeTruthy();
 	expect(
-		screen.getByRole("rowheader", { name: /Toyota Camry Q7/ }),
+		screen.getByRole("rowheader", { name: "Toyota Camry Q7" }),
 	).toBeTruthy();
 	expect(screen.getByRole("cell", { name: /In stock 94 days/ })).toBeTruthy();
 });
