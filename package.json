@@ -16,7 +16,7 @@
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
     "check": "biome check .",
-    "test:seed": "vitest run --config vitest.config.ts packages/database/src/seed",
+    "test:seed": "vitest run --config vitest.config.ts packages/database/src/seed packages/database/src/media",
     "test:inventory": "vitest run --config vitest.config.ts src/inventory",
     "test:auth": "vitest run --config vitest.config.ts src/auth",
     "db:migrate": "pnpm --filter @inventory/database db:migrate",
