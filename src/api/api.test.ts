@@ -1,6 +1,7 @@
 import { authPool, db } from "@inventory/database";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createManagerService, managerService } from "../auth/service.server";
+import * as signals from "../inventory/signals";
 import { api, prefix } from "./http.server";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-0000000000${suffix}`;
@@ -263,14 +264,22 @@ it("rejects an invalid session cookie", async () => {
 		error: "unauthorized",
 	});
 });
-it("correlates failures without exposing exception details", async () => {
+it.each([
+	"session",
+	"procedure",
+])("correlates %s failures without exposing exception details", async (stage) => {
 	const log = vi.spyOn(console, "error").mockImplementation(() => {});
-	const session = vi
-		.spyOn(managerService(), "getManager")
-		.mockRejectedValueOnce(new Error("sensitive detail"));
+	const failure =
+		stage === "procedure"
+			? vi.spyOn(signals, "businessDate").mockImplementationOnce(() => {
+					throw Error("sensitive detail");
+				})
+			: vi
+					.spyOn(managerService(), "getManager")
+					.mockRejectedValueOnce(new Error("sensitive detail"));
 	try {
 		const response = await api({
-			request: new Request("http://localhost:3000/api/v1/inventory", {
+			request: new Request(`http://localhost:3000${prefix}${inventory}`, {
 				headers: { cookie: linh },
 			}),
 		});
@@ -286,7 +295,7 @@ it("correlates failures without exposing exception details", async () => {
 			],
 		]);
 	} finally {
-		session.mockRestore();
+		failure.mockRestore();
 		log.mockRestore();
 	}
 });

@@ -54,7 +54,6 @@ const read = os
 	.errors({
 		BAD_REQUEST: { status: 400 },
 		UNAUTHORIZED: { status: 401 },
-
 		INTERNAL_SERVER_ERROR: { status: 500 },
 	})
 	.use(({ context, next }) => {
@@ -104,8 +103,8 @@ export const router = {
 		)
 		.output(
 			z.object({
-				page: z.int(),
-				pageSize: z.int(),
+				page: z.int().positive(),
+				pageSize: z.int().min(1).max(100),
 				hasNextPage: z.boolean(),
 				vehicles: z.array(vehicle),
 			}),

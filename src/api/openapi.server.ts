@@ -21,7 +21,7 @@ export async function document(prefix: string, errors: Record<number, string>) {
 					type: "apiKey",
 					in: "cookie",
 					name:
-						new URL(process.env.BETTER_AUTH_URL ?? "http://localhost")
+						new URL(process.env.BETTER_AUTH_URL || "http://localhost")
 							.protocol === "https:"
 							? "__Secure-better-auth.session_token"
 							: "better-auth.session_token",
