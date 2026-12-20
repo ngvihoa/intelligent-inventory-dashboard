@@ -193,12 +193,13 @@ it("selects one attributed proposal per vehicle, breaking timestamp ties by ID",
 		.execute();
 	try {
 		for (const change of [
-			db.updateTable("proposed_actions").set({ note: "overwrite" }),
-			db.deleteFrom("proposed_actions"),
+			db
+				.updateTable("proposed_actions")
+				.set({ note: "overwrite" })
+				.where("id", "=", ids[0]),
+			db.deleteFrom("proposed_actions").where("id", "=", ids[0]),
 		]) {
-			await expect(
-				change.where("id", "=", ids[0]).execute(),
-			).rejects.toMatchObject({ code: "23514" });
+			await expect(change.execute()).rejects.toMatchObject({ code: "23514" });
 		}
 		expect((await listInventory(both, input, now)).vehicles).toMatchObject([
 			{
