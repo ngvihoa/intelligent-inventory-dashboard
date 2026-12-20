@@ -306,6 +306,10 @@ it("validates, preserves a failed draft and appends attributed history", async (
 	expect((note as HTMLTextAreaElement).value).toBe(" Checked");
 	await user.click(submit);
 	await screen.findByText("Proposal recorded.");
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(
+		screen.getByLabelText("Action status").getAttribute("aria-invalid"),
+	).toBe("false");
 	expect(writes[1]).toEqual({
 		vehicleId: "1",
 		dealershipId: "a",
@@ -321,4 +325,38 @@ it("validates, preserves a failed draft and appends attributed history", async (
 	).toBe(prior.createdAt);
 	await user.click(screen.getByText("Close"));
 	await screen.findByText(/Completed .*Linh/);
+});
+
+it.each([
+	[401, "Session expired"],
+	[403, "no longer have access"],
+	[404, "Vehicle no longer available"],
+	[0, "Save unconfirmed"],
+] as const)("omits an optional note and explains save failure %i", async (code, message) => {
+	const user = userEvent.setup();
+	let body: unknown;
+	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+		if (path.endsWith("dealerships")) return Response.json(memberships);
+		if (path.includes("inventory?")) return Response.json(page);
+		if (!init.method) return Response.json([]);
+		body = JSON.parse(String(init.body));
+		if (!code) throw new TypeError("Offline");
+		return new Response(null, { status: code });
+	});
+	render(<InventoryDashboard />);
+	await user.click(await screen.findByText("Review actions"));
+	await user.selectOptions(
+		await screen.findByLabelText("Action status"),
+		"proposed",
+	);
+	await user.click(screen.getByText("Record proposal"));
+	expect((await screen.findByRole("alert")).textContent).toContain(message);
+	expect(body).toEqual({
+		dealershipId: "a",
+		vehicleId: "1",
+		status: "proposed",
+	});
+	expect(Boolean(screen.queryByText("Refresh access"))).toBe(
+		code === 401 || code === 403,
+	);
 });

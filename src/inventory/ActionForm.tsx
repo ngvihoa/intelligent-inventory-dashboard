@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { actionStatus } from "../actions/proposal";
 import type { Action } from "./VehicleList";
 
@@ -13,6 +13,8 @@ export function ActionForm({
 	setSaving: (value: boolean) => void;
 	onSaved: (action: Action) => void;
 }) {
+	const inFlight = useRef(false);
+	const [accessError, setAccessError] = useState(false);
 	const [status, setStatus] = useState("");
 	const [note, setNote] = useState("");
 	const [error, setError] = useState("");
@@ -20,10 +22,13 @@ export function ActionForm({
 	const invalidStatus = !!error && !status;
 	const invalidNote = !!error && !!note && !note.trim();
 	async function save() {
-		if (saving) return;
+		if (inFlight.current) return;
+		setError("");
+		setAccessError(false);
 		if (!status) return setError("Choose an action status.");
 		if (note && !note.trim())
 			return setError("Enter a note or clear the field.");
+		inFlight.current = true;
 		setSaving(true);
 		try {
 			const response = await fetch("/api/v1/proposed-actions", {
@@ -36,6 +41,13 @@ export function ActionForm({
 				}),
 			});
 			if (!response.ok) {
+				setAccessError(response.status === 401 || response.status === 403);
+				if (response.status === 404) {
+					setError(
+						"Vehicle no longer available. Close this panel and refresh inventory.",
+					);
+					return;
+				}
 				setError(
 					response.status === 401
 						? "Session expired. Sign in again."
@@ -52,6 +64,7 @@ export function ActionForm({
 		} catch {
 			setError("Save unconfirmed. Reopen action history before trying again.");
 		} finally {
+			inFlight.current = false;
 			setSaving(false);
 		}
 	}
@@ -117,6 +130,15 @@ export function ActionForm({
 				{error && (
 					<p role="alert" className="text-destructive">
 						{error}
+						{accessError && (
+							<button
+								type="button"
+								className="ml-2 underline"
+								onClick={() => window.location.reload()}
+							>
+								Refresh access
+							</button>
+						)}
 					</p>
 				)}
 				{saved && <output className="text-success">Proposal recorded.</output>}
