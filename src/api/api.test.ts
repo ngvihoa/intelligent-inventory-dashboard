@@ -1,5 +1,9 @@
 import { db } from "@inventory/database";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import {
+	appendAction as appendDirect,
+	listActions as listDirect,
+} from "../actions/history.server";
 import { createManagerService, managerService } from "../auth/service.server";
 import * as signals from "../inventory/signals";
 import { recoverFixtures } from "../testFixtures";
@@ -421,11 +425,22 @@ it("rejects invalid write envelopes and unknown routes", async () => {
 			}),
 		});
 		expect(response.status).toBe(status);
+		expect(response.headers.get("cache-control")).toBe("no-store");
+		expect(response.headers.get("x-request-id")).toBeTruthy();
 		expect(await response.json()).toEqual({ error: errors[status] });
 	}
 	expect(await post({ ...decision, dealershipId: id(99) }, linh, 403)).toEqual({
 		error: "forbidden",
 	});
+});
+it("rejects invalid direct service calls through the returned promise", async () => {
+	const manager = { id: id(21) };
+	await expect(
+		listDirect(manager, { ...target, vehicleId: "bad" }),
+	).rejects.toMatchObject({ name: "ZodError" });
+	await expect(
+		appendDirect(manager, { ...target, status: "completed", note: " " }),
+	).rejects.toMatchObject({ name: "ZodError" });
 });
 it("validates scope, note, status and server-owned fields", async () => {
 	for (const invalid of [
@@ -446,6 +461,8 @@ it("validates scope, note, status and server-owned fields", async () => {
 		error: "invalid_input",
 	});
 	const contract = (await get("/openapi.json", "")).paths[endpoint];
+	expect(contract.get.responses[403].description).not.toMatch(/origin/i);
+	expect(contract.post.responses[403].description).toMatch(/origin/i);
 	for (const operation of [contract.get, contract.post])
 		expect(Object.keys(operation.responses)).toEqual([
 			"200",

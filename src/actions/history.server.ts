@@ -53,7 +53,7 @@ function history(trx: typeof db, input: Scope) {
 		.orderBy("a.created_at", "desc")
 		.orderBy("a.id", "desc");
 }
-export function listActions(manager: Manager, input: Scope) {
+export async function listActions(manager: Manager, input: Scope) {
 	const target = scope.parse(input);
 	return withVehicle(manager, target, async (trx) => {
 		const rows = await history(trx, target).execute();
@@ -63,7 +63,7 @@ export function listActions(manager: Manager, input: Scope) {
 		}));
 	});
 }
-export function appendAction(manager: Manager, input: Proposal) {
+export async function appendAction(manager: Manager, input: Proposal) {
 	const decision = proposal.parse(input);
 	return withVehicle(manager, decision, async (trx) => {
 		const { id } = await trx
