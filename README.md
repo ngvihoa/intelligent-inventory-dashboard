@@ -73,8 +73,20 @@ See [the approved product and architecture spec](docs/spec.md), [database design
 Read the generated contract at [GET /api/v1/openapi.json](http://localhost:3000/api/v1/openapi.json). After OTP sign-in, send the session cookie with both GET requests.
 
 - `/api/v1/dealerships` lists current Dealership Memberships.
-- `/api/v1/inventory?dealershipId=<uuid>&page=1&pageSize=25` returns Vehicles oldest first, signal reasons, photo IDs and the latest Proposed Action (newest timestamp, then greatest ID) or null. Combine `status`, `makeId`, `modelId`, `agingOnly` and `missingPhotosOnly` once each. Flags accept literal `true` or `false`.
+- `/api/v1/inventory?dealershipId=<uuid>&page=1&pageSize=25` returns Vehicles oldest first, signal reasons, photo IDs and the latest Proposed Action (newest timestamp, then greatest ID) or null. The response includes unfiltered Dealership totals (including sold Vehicles in the total) and Make/Model choices. Use `search` for literal case-insensitive stock number, Make, Model or Trim text (1–100 characters). Combine `status`, `makeId`, `modelId`, `agingOnly` and `missingPhotosOnly` once each. Flags accept literal `true` or `false`.
 
 Errors use `{error}` with 400 invalid_input, 401 unauthorized, 403 forbidden for both unknown and unassigned Dealerships, 404 not_found for unknown routes and 500 internal_error. Empty pages return 200. These reads have no conflict outcome.
 
 Run `pnpm test:inventory` then `pnpm test:api` after the sign-in integration commands above. Run suites sequentially because the API and auth tests reset the same test session tables. The API suite captures OTP delivery in-process and verifies real cookie sessions against Compose PostgreSQL.
+
+## Inventory browser checks
+
+With Compose running and the sign-in test environment above set to `inventory_test`, run the following after the API suite. Supply a unique local `BETTER_AUTH_SECRET` of at least 32 characters. Playwright starts the production build on 127.0.0.1:3195, uses local Mailpit, and removes its temporary Vehicles after the test. Run sequentially to avoid sharing OTP rate limits and session resets.
+
+```sh
+pnpm exec playwright install chromium --only-shell
+pnpm build
+pnpm test:browser
+```
+
+The component suite runs as part of `pnpm test:inventory`. For demo seed regression use the separate `inventory_demo_test` database as described in the [demo guide](docs/demo-seed.md).

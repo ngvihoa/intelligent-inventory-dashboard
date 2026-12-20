@@ -1,0 +1,99 @@
+import { db } from "@inventory/database";
+import { expect, test } from "@playwright/test";
+
+let rows: { id: string }[] = [];
+test("review assigned inventory on desktop and by keyboard on a narrow screen", async ({
+	page,
+	request,
+}) => {
+	async function signIn(email: string) {
+		const mailpit = "http://127.0.0.1:8025/api/v1";
+		async function latest(): Promise<string | undefined> {
+			const inbox = await (
+				await request.get(`${mailpit}/search?query=to:${email}`)
+			).json();
+			return inbox.messages[0]?.ID;
+		}
+		const before = await latest();
+		await page.goto("/");
+		await page.getByLabel("Work email").fill(email);
+		await page.getByRole("button", { name: "Send code" }).click();
+		await expect(page.getByLabel("Six-digit code")).toBeVisible();
+		await expect
+			.poll(async () => {
+				const id = await latest();
+				return Boolean(id && id !== before);
+			})
+			.toBe(true);
+		const mail = await (
+			await request.get(`${mailpit}/message/${await latest()}`)
+		).json();
+		await page
+			.getByLabel("Six-digit code")
+			.fill(mail.Text.match(/\b\d{6}\b/)[0]);
+		await page.getByRole("button", { name: "Sign in" }).click();
+		await expect(page.getByText("CT-2001")).toBeVisible();
+	}
+	await signIn("linh.nguyen@example.test");
+	const dealership_id = "00000000-0000-4000-8000-000000000011";
+	rows = await db
+		.insertInto("vehicles")
+		.values(
+			Array.from({ length: 26 }, (_, i) => ({
+				dealership_id,
+				stock_number: `E2E-${i}`,
+				status: "reserved" as const,
+				stocked_on: "2000-01-01",
+			})),
+		)
+		.returning("id")
+		.execute();
+
+	const dealership = page.getByRole("combobox", { name: "Dealership" });
+	await dealership.press("End");
+	await expect(dealership).toHaveValue(dealership_id);
+	await page.getByRole("searchbox").fill("E2E-");
+	await page.getByLabel(/Aging only/).press("Space");
+	await expect(page.getByText(/Aging · In stock \d+ days/)).toHaveCount(25);
+	await page.getByRole("button", { name: "Next" }).press("Enter");
+	await expect(page.getByText(/Aging · In stock \d+ days/)).toHaveCount(1);
+	await expect(page.getByText("Page 2")).toBeVisible();
+	await page.setViewportSize({ width: 360, height: 740 });
+	await page.getByRole("button", { name: "Reset filters" }).press("Enter");
+	await page.getByLabel("Missing photos only").press("Space");
+	await page.getByRole("searchbox").fill("Corolla");
+	await expect(page.getByText("Q7-1002")).toBeVisible();
+	await expect(page.getByText(/No listing photos/)).toHaveCount(1);
+	await expect(page.getByText("CT-2001")).toHaveCount(0);
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	await dealership.press("Home");
+	await expect(page.getByText("CT-2001")).toBeVisible();
+	await expect(page.getByRole("searchbox")).toHaveValue("");
+	await page.getByRole("button", { name: "Sign out" }).click();
+	await expect(page.getByLabel("Work email")).toBeVisible();
+	await signIn("minh.tran@example.test");
+	await expect(dealership.locator("option")).toHaveCount(1);
+	const denied = await page.request.get(
+		`/api/v1/inventory?dealershipId=${dealership_id}`,
+	);
+	expect(denied.status()).toBe(403);
+});
+test.afterEach(async () => {
+	if (rows.length) {
+		await db
+			.deleteFrom("vehicles")
+			.where(
+				"id",
+				"in",
+				rows.map((r) => r.id),
+			)
+			.execute();
+	}
+});
+test.afterAll(async () => {
+	await db.destroy();
+});
