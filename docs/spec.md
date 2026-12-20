@@ -18,7 +18,7 @@ Dealership managers need a clear view of stock that may need attention and a way
 
 ## Demo inventory and sales
 
-The [demo inventory specification](tickets/demo-inventory-seed.md) defines the separate seed profiles and catalog. Reserved stock remains eligible for active signals. Sold vehicles leave both signal filters and stop accruing days on their local sale date. Historical sales without a timestamp have unknown final age.
+The [demo photo specification](tickets/demo-photos.md) supersedes the initial photo distribution and storage deferral. The [demo inventory specification](tickets/demo-inventory-seed.md) defines the separate seed profiles and catalog. Reserved stock remains eligible for active signals. Sold vehicles leave both signal filters and stop accruing days on their local sale date. Historical sales without a timestamp have unknown final age.
 
 ## Main workflows
 
