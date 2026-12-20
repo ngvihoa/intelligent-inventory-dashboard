@@ -49,12 +49,24 @@ const vehicle = z.object({
 		})
 		.nullable(),
 });
-const read = os.$context<{ manager: Manager }>().errors({
-	BAD_REQUEST: { status: 400 },
-	UNAUTHORIZED: { status: 401 },
-	NOT_FOUND: { status: 404 },
-	INTERNAL_SERVER_ERROR: { status: 500 },
-});
+const read = os
+	.$context<{ manager: Manager; params: URLSearchParams }>()
+	.errors({
+		BAD_REQUEST: { status: 400 },
+		UNAUTHORIZED: { status: 401 },
+
+		INTERNAL_SERVER_ERROR: { status: 500 },
+	})
+	.use(({ context, next }) => {
+		// Validate the raw keys only after oRPC matches a route, before nested decoding can hide duplicates.
+		const seen = new Set<string>();
+		for (const key of context.params.keys()) {
+			if (seen.has(key) || !key || /[.[\]]/.test(key))
+				throw new ORPCError("BAD_REQUEST");
+			seen.add(key);
+		}
+		return next();
+	});
 export const router = {
 	dealerships: read
 		.route({

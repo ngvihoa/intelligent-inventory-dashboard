@@ -28,15 +28,9 @@ export async function api({ request }: { request: Request }) {
 			return Response.json(await document(prefix, errors), { headers });
 		const manager = await managerService().getManager(request.headers);
 		if (!manager) return fail(401);
-		const params = url.searchParams;
-		const seen = new Set<string>();
-		for (const key of params.keys()) {
-			if (seen.has(key) || !/^([a-zA-Z]+)$/.test(key)) return fail(400);
-			seen.add(key);
-		}
 		const { response } = await handler.handle(request, {
 			prefix,
-			context: { manager },
+			context: { manager, params: url.searchParams },
 		});
 		if (!response) return fail(404);
 		if (response.status >= 500) throw new Error("API failure");
@@ -44,7 +38,11 @@ export async function api({ request }: { request: Request }) {
 			response.headers.set(name, value);
 		return response;
 	} catch {
-		console.error({ event: "inventory.request_failed", requestId });
+		console.error({
+			event: "inventory.request_failed",
+			method: request.method,
+			requestId,
+		});
 		return fail(500);
 	}
 }

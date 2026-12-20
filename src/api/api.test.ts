@@ -1,6 +1,6 @@
 import { authPool, db } from "@inventory/database";
-import { afterAll, beforeAll, expect, it } from "vitest";
-import { createManagerService } from "../auth/service.server";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { createManagerService, managerService } from "../auth/service.server";
 import { api, prefix } from "./http.server";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-0000000000${suffix}`;
@@ -113,6 +113,8 @@ it("serves the public contract with cookie security, query constraints and respo
 		name: "better-auth.session_token",
 	});
 	const operation = doc.paths["/inventory"].get;
+	for (const parameter of operation.parameters)
+		expect(parameter.allowEmptyValue).toBe(false);
 	expect(operation.parameters).toEqual(
 		expect.arrayContaining([
 			expect.objectContaining({
@@ -132,8 +134,11 @@ it("serves the public contract with cookie security, query constraints and respo
 	);
 	for (const path of ["/dealerships", "/inventory"]) {
 		const responses = doc.paths[path].get.responses;
+		expect(responses[404]).toBeUndefined();
+		expect(responses[400].description).toContain("Invalid");
+
 		expect(Object.keys(responses)).toEqual(
-			expect.arrayContaining(["200", "400", "401", "404", "500"]),
+			expect.arrayContaining(["200", "400", "401", "500"]),
 		);
 		expect(
 			responses[400].content["application/json"].schema.properties.error.enum,
@@ -235,5 +240,54 @@ it("revokes the last membership for an existing session while retaining history"
 			.deleteFrom("proposed_actions")
 			.where("id", "in", [id(89), id(90)])
 			.execute();
+	}
+});
+
+it("matches routes before validating query keys", async () => {
+	expect(await get("/unknown?foo_bar=1&foo_bar=2", linh, 404)).toEqual({
+		error: "not_found",
+	});
+});
+it("rejects an invalid session cookie", async () => {
+	expect(await get(inventory, `${linh}x`, 401)).toEqual({
+		error: "unauthorized",
+	});
+});
+it("correlates failures without exposing exception details", async () => {
+	const log = vi.spyOn(console, "error").mockImplementation(() => {});
+	const session = vi
+		.spyOn(managerService(), "getManager")
+		.mockRejectedValueOnce(new Error("sensitive detail"));
+	try {
+		const response = await api({
+			request: new Request("http://localhost:3000/api/v1/inventory", {
+				headers: { cookie: linh },
+			}),
+		});
+		expect(response.status).toBe(500);
+		expect(await response.json()).toEqual({ error: "internal_error" });
+		expect(log.mock.calls).toEqual([
+			[
+				{
+					event: "inventory.request_failed",
+					method: "GET",
+					requestId: response.headers.get("x-request-id"),
+				},
+			],
+		]);
+	} finally {
+		session.mockRestore();
+		log.mockRestore();
+	}
+});
+it("documents secure cookies for a normalized HTTPS origin", async () => {
+	vi.stubEnv("BETTER_AUTH_URL", "HTTPS://example.test");
+	try {
+		expect(
+			(await get("/openapi.json", "")).components.securitySchemes.managerSession
+				.name,
+		).toBe("__Secure-better-auth.session_token");
+	} finally {
+		vi.unstubAllEnvs();
 	}
 });
