@@ -21,7 +21,7 @@ export function ActionForm({
 	const [error, setError] = useState("");
 	const [saved, setSaved] = useState(false);
 	const invalidStatus = !!error && !status;
-	const invalidNote = !!error && !!note && !note.trim();
+	const invalidNote = !!error && !!status && !!note && !note.trim();
 	async function save() {
 		if (inFlight.current) return;
 		setError("");

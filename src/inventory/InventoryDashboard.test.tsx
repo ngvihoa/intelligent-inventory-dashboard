@@ -298,14 +298,16 @@ it("validates, preserves a failed draft and appends attributed history", async (
 	await user.click(await screen.findByText("Review actions"));
 	await screen.findByText("Check price");
 	const submit = screen.getByText("Record proposal");
+	const note = screen.getByLabelText(/Manager note/);
+	await user.type(note, " ");
 	await user.click(submit);
 	await screen.findByRole("combobox", {
 		name: "Action status",
 		description: "Choose an action status.",
 	});
+	expect(note.getAttribute("aria-invalid")).toBe("false");
+	expect(note.hasAttribute("aria-describedby")).toBe(false);
 	await user.selectOptions(screen.getByLabelText("Action status"), "completed");
-	const note = screen.getByLabelText(/Manager note/);
-	await user.type(note, " ");
 	await user.click(submit);
 	await screen.findByRole("textbox", {
 		name: /Manager note/,
