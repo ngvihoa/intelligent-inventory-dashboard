@@ -103,3 +103,97 @@ it.each([
 ])("rejects invalid scope %s", async (path) => {
 	expect(await get(path, linh, 400)).toEqual({ error: "invalid_input" });
 });
+
+it("serves the public contract with cookie security, query constraints and response bodies", async () => {
+	const doc = await get("/openapi.json", "");
+	expect(doc.servers).toEqual([{ url: prefix }]);
+	expect(doc.security).toEqual([{ managerSession: [] }]);
+	expect(doc.components.securitySchemes.managerSession).toMatchObject({
+		in: "cookie",
+		name: "better-auth.session_token",
+	});
+	const operation = doc.paths["/inventory"].get;
+	expect(operation.parameters).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({
+				name: "dealershipId",
+				required: true,
+				schema: expect.objectContaining({ format: "uuid" }),
+			}),
+			expect.objectContaining({
+				name: "pageSize",
+				schema: expect.objectContaining({ pattern: expect.any(String) }),
+			}),
+			expect.objectContaining({
+				name: "agingOnly",
+				schema: expect.objectContaining({ enum: ["true", "false"] }),
+			}),
+		]),
+	);
+	for (const path of ["/dealerships", "/inventory"]) {
+		const responses = doc.paths[path].get.responses;
+		expect(Object.keys(responses)).toEqual(
+			expect.arrayContaining(["200", "400", "401", "404", "500"]),
+		);
+		expect(
+			responses[400].content["application/json"].schema.properties.error.enum,
+		).toEqual(["invalid_input"]);
+	}
+	expect(
+		operation.responses[403].content["application/json"].schema.properties.error
+			.enum,
+	).toEqual(["forbidden"]);
+	expect(
+		operation.responses[200].content["application/json"].schema.properties
+			.vehicles.items.properties.latestProposedAction,
+	).toBeDefined();
+});
+
+it("returns the latest proposal and aging reason only within the authorized inventory", async () => {
+	const vehicleId = id(88);
+	const dealershipId = id(11);
+	await db
+		.insertInto("vehicles")
+		.values({
+			id: vehicleId,
+			dealership_id: dealershipId,
+			stock_number: "API-88",
+			stocked_on: "2000-01-01",
+			status: "reserved",
+		})
+		.execute();
+	try {
+		await db
+			.insertInto("proposed_actions")
+			.values({
+				vehicle_id: vehicleId,
+				manager_id: id(21),
+				dealership_id: dealershipId,
+				status: "proposed",
+				note: "Check price",
+			})
+			.execute();
+		expect(
+			await get(`${inventory}&agingOnly=true&status=reserved`),
+		).toMatchObject({
+			vehicles: [
+				{
+					id: vehicleId,
+					aging: { reason: expect.stringMatching(/^In stock \d+ days$/) },
+					latestProposedAction: {
+						managerId: id(21),
+						note: "Check price",
+						status: "proposed",
+					},
+				},
+			],
+		});
+		expect(await get(inventory, minh, 403)).toEqual({ error: "forbidden" });
+	} finally {
+		await db
+			.deleteFrom("proposed_actions")
+			.where("vehicle_id", "=", vehicleId)
+			.execute();
+		await db.deleteFrom("vehicles").where("id", "=", vehicleId).execute();
+	}
+});

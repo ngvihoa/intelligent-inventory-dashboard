@@ -67,3 +67,14 @@ pnpm build
 ## Architecture and design
 
 See [the approved product and architecture spec](docs/spec.md), [database design and ERD](docs/database-design.md), [testing strategy](docs/testing-strategy.md), and [ADRs](docs/adr/).
+
+## Inventory API
+
+Read the generated contract at [GET /api/v1/openapi.json](http://localhost:3000/api/v1/openapi.json). After OTP sign-in, send the session cookie with both GET requests.
+
+- `/api/v1/dealerships` lists current Dealership Memberships.
+- `/api/v1/inventory?dealershipId=<uuid>&page=1&pageSize=25` returns Vehicles oldest first, signal reasons, photo IDs and the latest Proposed Action (newest timestamp, then greatest ID) or null. Combine `status`, `makeId`, `modelId`, `agingOnly` and `missingPhotosOnly` once each. Flags accept literal `true` or `false`.
+
+Errors use `{error}` with 400 invalid_input, 401 unauthorized, 403 forbidden for both unknown and unassigned Dealerships, 404 not_found for unknown routes and 500 internal_error. Empty pages return 200. These reads have no conflict outcome.
+
+Run `pnpm test:inventory` then `pnpm test:api` after the sign-in integration commands above. Run suites sequentially because the API and auth tests reset the same test session tables. The API suite captures OTP delivery in-process and verifies real cookie sessions against Compose PostgreSQL.

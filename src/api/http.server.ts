@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { managerService } from "../auth/service.server";
+import { document } from "./openapi.server";
 import { router } from "./router.server";
 
 export const prefix = "/api/v1";
@@ -22,9 +23,12 @@ export async function api({ request }: { request: Request }) {
 	const fail = (status: number) =>
 		Response.json({ error: errors[status] }, { status, headers });
 	try {
+		const url = new URL(request.url);
+		if (url.pathname === `${prefix}/openapi.json`)
+			return Response.json(await document(prefix, errors), { headers });
 		const manager = await managerService().getManager(request.headers);
 		if (!manager) return fail(401);
-		const params = new URL(request.url).searchParams;
+		const params = url.searchParams;
 		const seen = new Set<string>();
 		for (const key of params.keys()) {
 			if (seen.has(key) || !/^([a-zA-Z]+)$/.test(key)) return fail(400);
