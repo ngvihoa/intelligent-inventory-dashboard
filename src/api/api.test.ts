@@ -220,6 +220,16 @@ it("revokes the last membership for an existing session while retaining history"
 		.where("dealership_id", "=", dealershipId);
 	await db.insertInto("proposed_actions").values(action).execute();
 	try {
+		await expect(
+			db.transaction().execute(async (trx) => {
+				await trx
+					.deleteFrom("dealership_memberships")
+					.where("manager_id", "=", id(22))
+					.where("dealership_id", "=", dealershipId)
+					.execute();
+				throw Error("Unexpected membership deletion");
+			}),
+		).rejects.toMatchObject({ code: "23503" });
 		await membership.set({ revoked_at: new Date() }).execute();
 		expect(await get("/dealerships", minh)).toEqual([]);
 		expect(await get(path, minh, 403)).toEqual({ error: "forbidden" });

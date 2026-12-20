@@ -1,5 +1,7 @@
 import { db } from "@inventory/database";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { down as rollbackRevocation } from "../../packages/database/src/migrations/008_revoke_membership";
+import { writeFixtures } from "../../packages/database/src/seed/fixtures";
 import {
 	DealershipAccessDenied,
 	listDealerships,
@@ -209,4 +211,27 @@ it("selects one attributed proposal per vehicle, breaking timestamp ties by ID",
 	} finally {
 		await db.deleteFrom("proposed_actions").where("id", "in", ids).execute();
 	}
+});
+
+it("keeps revoked access disabled across seed reruns and refuses unsafe rollback", async () => {
+	await expect(
+		db.transaction().execute(async (trx) => {
+			await trx
+				.updateTable("dealership_memberships")
+				.set({ revoked_at: now })
+				.where("manager_id", "=", manager.id)
+				.where("dealership_id", "=", canTho)
+				.execute();
+			await writeFixtures(trx);
+			const row = await trx
+				.selectFrom("dealership_memberships")
+				.select("revoked_at")
+				.where("manager_id", "=", manager.id)
+				.where("dealership_id", "=", canTho)
+				.executeTakeFirstOrThrow();
+			expect(row.revoked_at).toEqual(now);
+			await rollbackRevocation(trx);
+			throw Error("Unexpected rollback");
+		}),
+	).rejects.toThrow("Rollback would restore revoked access");
 });

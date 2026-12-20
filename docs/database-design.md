@@ -19,7 +19,7 @@ All IDs are generated primary keys (UUID is recommended). All event timestamps u
 |---|---|
 | `dealer_groups` | `id` PK, `name` NOT NULL, `created_at`, `updated_at` |
 | `dealerships` | `id` PK, `dealer_group_id` FK NOT NULL, `name` NOT NULL, `timezone` NOT NULL (IANA timezone), `created_at`, `updated_at` |
-| `dealership_memberships` | `id` PK, `manager_id` FK to auth user NOT NULL, `dealership_id` FK NOT NULL, `created_at`; UNIQUE (`manager_id`, `dealership_id`) |
+| `dealership_memberships` | `id` PK, `manager_id` FK to auth user NOT NULL, `dealership_id` FK NOT NULL, nullable `revoked_at`, `created_at`; UNIQUE (`manager_id`, `dealership_id`) |
 | `makes` | `id` PK, `name` NOT NULL UNIQUE, nullable `logo_object_key`, `created_at`, `updated_at` |
 | `models` | `id` PK, `make_id` FK NOT NULL, `name` NOT NULL, `created_at`, `updated_at`; UNIQUE (`make_id`, `name`) |
 | `trims` | `id` PK, `model_id` FK NOT NULL, `name` NOT NULL, `created_at`, `updated_at`; UNIQUE (`model_id`, `name`) |
@@ -82,6 +82,7 @@ erDiagram
         uuid id PK
         string manager_id FK
         uuid dealership_id FK
+        timestamp revoked_at
         timestamp created_at
     }
     MAKES {

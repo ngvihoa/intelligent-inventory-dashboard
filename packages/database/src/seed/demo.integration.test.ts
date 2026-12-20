@@ -359,6 +359,20 @@ it("authorizes both photo sizes from a real session before accessing storage", a
 		}
 		expect(view.mock.calls[0][0]).toMatch(/-thumb\.webp$/);
 		expect(view.mock.calls[1][0]).not.toContain("thumb");
+		const membership = db
+			.updateTable("dealership_memberships")
+			.where("manager_id", "=", manager.id)
+			.where("dealership_id", "=", input.dealershipId);
+		await membership.set({ revoked_at: new Date() }).execute();
+		try {
+			view.mockClear();
+			await expect(readVehiclePhoto(headers, input, store)).rejects.toThrow(
+				DealershipAccessDenied,
+			);
+			expect(view).not.toHaveBeenCalled();
+		} finally {
+			await membership.set({ revoked_at: null }).execute();
+		}
 	} finally {
 		await auth.logout(headers);
 	}
