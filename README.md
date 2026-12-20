@@ -29,7 +29,16 @@ The default fixture seed creates Mekong Mobility Group, two Dealerships, two pro
 
 Use `linh.nguyen@example.test` and read the six-digit code in Mailpit. Set `BETTER_AUTH_URL` to the exact browser origin. Codes last five minutes with three attempts; each address can request three sends per minute. Sessions last eight hours. Sign-in never grants Dealership Membership.
 
-`GET /api/auth` returns a Manager (id and name) or null under `manager`. Same-origin JSON POST accepts `{action: "send", email}`, `{action: "verify", email, code}` or `{action: "logout"}`. Success returns `{ok:true}`; send does not disclose registration or delivery. Errors use `{error}`: 400 invalid_input, 401 invalid_code, 403 forbidden, 429 rate_limited, 503 unavailable.
+`GET /api/auth` returns a Manager (id and name) or null under `manager`. Same-origin JSON POST accepts `{action: "send", email}`, `{action: "verify", email, code}` or `{action: "logout"}`. Success returns `{ok:true}`; send does not disclose registration or delivery. - `GET /api/v1/proposed-actions?dealershipId=<uuid>&vehicleId=<uuid>` returns 200 with an array (empty for no decisions), newest first by PostgreSQL timestamp then UUID descending. Each entry has `id`, `managerId`, current `managerName`, `status`, nullable `note` and UTC `createdAt`. The first entry matches inventory’s latest proposal.
+- `POST /api/v1/proposed-actions` requires the configured application Origin, JSON content type and no query string. Example body follows.
+
+```json
+{"dealershipId":"00000000-0000-4000-8000-000000000011","vehicleId":"00000000-0000-4000-8000-000000000088","status":"proposed","note":"Review photos"}
+```
+
+Supply actual IDs from inventory. Each decision may use `proposed`, `in_progress`, `completed` or `dismissed` independently. Omit the note for null, or provide 1–1000 UTF-16 code units after trimming (valid Unicode without NUL). Extra fields are rejected. Each successful POST returns 200 with a new entry, even for identical replays. Check history before retrying an uncertain write. The session supplies the actor and PostgreSQL supplies the timestamp and ID. Membership and Vehicle scope are locked in the transaction. Migration 009 blocks UPDATE, DELETE and TRUNCATE on history. No Vehicle fields change.
+
+Errors use `{error}`: 400 invalid_input, 401 invalid_code, 403 forbidden, 429 rate_limited, 503 unavailable.
 
 For integration checks, use a separate PowerShell session with Compose running and the local .env configured. The suite clears only authentication state in the dedicated test database.
 
@@ -70,14 +79,14 @@ See [the approved product and architecture spec](docs/spec.md), [database design
 
 ## Inventory API
 
-Read the generated contract at [GET /api/v1/openapi.json](http://localhost:3000/api/v1/openapi.json). After OTP sign-in, send the session cookie with both GET requests.
+Read the generated contract at [GET /api/v1/openapi.json](http://localhost:3000/api/v1/openapi.json). After OTP sign-in, send the session cookie with each request.
 
 - `/api/v1/dealerships` lists current Dealership Memberships.
 - `/api/v1/inventory?dealershipId=<uuid>&page=1&pageSize=25` returns Vehicles oldest first, signal reasons, photo IDs and the latest Proposed Action (newest timestamp, then greatest ID) or null. The response includes unfiltered Dealership totals (including sold Vehicles in the total) and Make/Model choices. Use `search` for literal case-insensitive stock number, Make, Model or Trim text (1-100 characters). Combine `status`, `makeId`, `modelId`, `agingOnly` and `missingPhotosOnly` once each. Flags accept literal `true` or `false`.
 
-Errors use `{error}` with 400 invalid_input, 401 unauthorized, 403 forbidden for both unknown and unassigned Dealerships, 404 not_found for unknown routes and 500 internal_error. Empty pages return 200. These reads have no conflict outcome.
+Errors use `{error}` with 400 invalid_input, 401 unauthorized, 403 forbidden for both unknown and unassigned Dealerships or an invalid write Origin, 404 not_found for unknown routes or Vehicles outside the authorized scope and 500 internal_error. Empty pages return 200. These reads have no conflict outcome.
 
-Run `pnpm test:inventory` then `pnpm test:api` after the sign-in integration commands above. Run suites sequentially because the API and auth tests reset the same test session tables. The API suite captures OTP delivery in-process and verifies real cookie sessions against Compose PostgreSQL.
+Run `pnpm test:inventory` then `pnpm test:actions` and `pnpm test:api` after the sign-in integration commands above. Run suites sequentially because the API and auth tests reset the same test session tables. The API suite captures OTP delivery in-process and verifies real cookie sessions against Compose PostgreSQL.
 
 ## Inventory browser checks
 

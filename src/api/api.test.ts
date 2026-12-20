@@ -471,7 +471,9 @@ it("appends every replay, retains attribution after reconnect and preserves all 
 		expect(await vehicle.executeTakeFirstOrThrow()).toEqual(before);
 		vi.resetModules();
 		const writer = await import("@inventory/database");
-		let committed;
+		let committed: Awaited<
+			ReturnType<typeof import("../actions/history.server").appendAction>
+		>;
 		try {
 			const { appendAction } = await import("../actions/history.server");
 			committed = await appendAction(
