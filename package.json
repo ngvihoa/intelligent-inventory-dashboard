@@ -21,10 +21,14 @@
     "test:auth": "vitest run --config vitest.config.ts src/auth",
     "db:migrate": "pnpm --filter @inventory/database db:migrate",
     "db:seed": "pnpm --filter @inventory/database db:seed",
-    "db:setup": "pnpm --filter @inventory/database db:setup"
+    "db:setup": "pnpm --filter @inventory/database db:setup",
+    "test:api": "vitest run --config vitest.config.ts src/api"
   },
   "dependencies": {
     "@inventory/database": "workspace:*",
+    "@orpc/openapi": "^1.17.4",
+    "@orpc/server": "^1.17.4",
+    "@orpc/zod": "^1.17.4",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.17",
     "@tanstack/react-router": "1.171.0",
