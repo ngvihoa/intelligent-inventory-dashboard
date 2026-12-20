@@ -22,6 +22,7 @@
     "db:migrate": "pnpm --filter @inventory/database db:migrate",
     "db:seed": "pnpm --filter @inventory/database db:seed",
     "db:setup": "pnpm --filter @inventory/database db:setup",
+    "test:actions": "vitest run --config vitest.config.ts src/actions",
     "test:api": "vitest run --config vitest.config.ts src/api",
     "test:browser": "playwright test"
   },
