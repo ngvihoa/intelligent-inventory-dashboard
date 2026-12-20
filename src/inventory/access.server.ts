@@ -13,6 +13,7 @@ function memberships(manager: Manager) {
 			"membership.dealership_id",
 		)
 		.where("membership.manager_id", "=", manager.id)
+		.where("membership.revoked_at", "is", null)
 		.select(["dealership.id", "dealership.name", "dealership.timezone"]);
 }
 export function listDealerships(manager: Manager) {

@@ -34,6 +34,7 @@ export async function readVehiclePhoto(
 			"v.dealership_id",
 		)
 		.where("m.manager_id", "=", manager.id)
+		.where("m.revoked_at", "is", null)
 		.where("v.dealership_id", "=", dealershipId)
 		.where("v.id", "=", vehicleId)
 		.where("p.id", "=", photoId)

@@ -39,6 +39,7 @@ export interface DealershipsTable {
 }
 
 export interface DealershipMembershipsTable {
+	revoked_at: Date | null;
 	id: Generated<string>;
 	manager_id: string;
 	dealership_id: string;

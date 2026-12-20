@@ -197,3 +197,43 @@ it("returns the latest proposal and aging reason only within the authorized inve
 		await db.deleteFrom("vehicles").where("id", "=", vehicleId).execute();
 	}
 });
+
+it("revokes the last membership for an existing session while retaining history", async () => {
+	const dealershipId = id(12);
+	const path = `/inventory?dealershipId=${dealershipId}`;
+	const vehicle = (await get(path, minh)).vehicles[0];
+	const action = {
+		id: id(89),
+		manager_id: id(22),
+		dealership_id: dealershipId,
+		vehicle_id: vehicle.id,
+		status: "proposed" as const,
+	};
+	const membership = db
+		.updateTable("dealership_memberships")
+		.where("manager_id", "=", id(22))
+		.where("dealership_id", "=", dealershipId);
+	await db.insertInto("proposed_actions").values(action).execute();
+	try {
+		await membership.set({ revoked_at: new Date() }).execute();
+		expect(await get("/dealerships", minh)).toEqual([]);
+		expect(await get(path, minh, 403)).toEqual({ error: "forbidden" });
+		expect(await get(path, linh)).toMatchObject({
+			vehicles: [
+				{ latestProposedAction: { id: action.id, managerId: id(22) } },
+			],
+		});
+		await expect(
+			db
+				.insertInto("proposed_actions")
+				.values({ ...action, id: id(90) })
+				.execute(),
+		).rejects.toMatchObject({ code: "23503" });
+	} finally {
+		await membership.set({ revoked_at: null }).execute();
+		await db
+			.deleteFrom("proposed_actions")
+			.where("id", "in", [id(89), id(90)])
+			.execute();
+	}
+});

@@ -44,6 +44,7 @@ export async function listInventory(
 			"vehicle.dealership_id",
 		)
 		.where("membership.manager_id", "=", manager.id)
+		.where("membership.revoked_at", "is", null)
 		.where("vehicle.dealership_id", "=", dealership.id)
 		.leftJoin("trims as trim", "trim.id", "vehicle.trim_id")
 		.leftJoin("models as model", "model.id", "trim.model_id")

@@ -9,11 +9,14 @@ import * as ownership from "./migrations/006_ownership";
 
 import * as actions from "./migrations/007_proposed_actions";
 
+import * as revocation from "./migrations/008_revoke_membership";
+
 const migrator = new Migrator({
 	db,
 	provider: {
 		async getMigrations() {
 			return {
+				"008_revoke_membership": revocation,
 				"007_proposed_actions": actions,
 				"006_ownership": ownership,
 				"005_stock": stock,

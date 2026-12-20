@@ -34,7 +34,7 @@ Suggested Vehicle `status` values are `in_stock`, `sold`, and `archived`. Retain
 - `proposed_actions (vehicle_id, dealership_id)` references `vehicles (id, dealership_id)`.
 - `proposed_actions (manager_id, dealership_id)` references `dealership_memberships (manager_id, dealership_id)`.
 - These composite references prevent an action from being recorded for a vehicle at a Dealership where its Manager has no membership. The application must still authorize every request and write the action transactionally.
-- Prefer restrictive deletion for Dealer Groups, Dealerships, Vehicles, catalog rows in use, and auth users referenced by history. Archive business records instead. Deleting a membership revokes access and must not delete action history.
+- Prefer restrictive deletion for Dealer Groups, Dealerships, Vehicles, catalog rows in use, and auth users referenced by history. Archive business records instead. Revoke access by setting `dealership_memberships.revoked_at` to the current timestamp. Historical proposals retain their membership reference. See [ADR 0006](adr/0006-membership-revocation.md).
 - Deleting a Vehicle may cascade its photo metadata only if storage cleanup is performed reliably; action history must block deletion or the Vehicle must be archived. Object deletion is an external side effect and should not be assumed atomic with PostgreSQL.
 
 ## Authentication tables
