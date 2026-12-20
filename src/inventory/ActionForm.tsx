@@ -42,6 +42,12 @@ export function ActionForm({
 			});
 			if (!response.ok) {
 				setAccessError(response.status === 401 || response.status === 403);
+				if (response.status >= 500) {
+					setError(
+						"Could not save the proposal. Check action history before trying again later.",
+					);
+					return;
+				}
 				if (response.status === 404) {
 					setError(
 						"Vehicle no longer available. Close this panel and refresh inventory.",

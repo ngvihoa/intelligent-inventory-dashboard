@@ -232,7 +232,11 @@ function VehicleDetail({
 						<p>{vehicle.mileageKm.toLocaleString()} km</p>
 					)}
 				</div>
-				{error ? (
+				{error === 404 ? (
+					<p role="alert" className="text-destructive">
+						Vehicle no longer available. Close this panel and refresh inventory.
+					</p>
+				) : error ? (
 					<Failure error={error} retry={retry} />
 				) : !data ? (
 					<output>Loading action history…</output>

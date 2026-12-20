@@ -308,7 +308,7 @@ it("validates, preserves a failed draft and appends attributed history", async (
 	expect(writes).toHaveLength(0);
 	await user.type(note, "Checked");
 	await user.click(submit);
-	await screen.findByText(/Could not save/);
+	await screen.findByText(/Could not save the proposal. Check action history/);
 	expect((note as HTMLTextAreaElement).value).toBe(" Checked");
 	await user.click(submit);
 	await screen.findByText("Proposal recorded.");
@@ -365,4 +365,65 @@ it.each([
 	expect(Boolean(screen.queryByText("Refresh access"))).toBe(
 		code === 401 || code === 403,
 	);
+});
+
+it("explains a missing vehicle when opening history", async () => {
+	const user = setup((params) =>
+		params.has("vehicleId")
+			? new Response(null, { status: 404 })
+			: Response.json(page),
+	);
+	await user.click(await screen.findByText("Review actions"));
+	expect((await screen.findByRole("alert")).textContent).toContain(
+		"Vehicle no longer available",
+	);
+	expect(screen.queryByText("Record proposal")).toBeNull();
+});
+
+it("submits once, prevents cancellation during save and reopens after native close", async () => {
+	const user = userEvent.setup();
+	let finish!: (value: Response) => void;
+	const pending = new Promise<Response>((resolve) => {
+		finish = resolve;
+	});
+	const post = vi.fn(() => pending);
+	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+		if (path.endsWith("dealerships")) return Response.json(memberships);
+		if (path.includes("inventory?")) return Response.json(page);
+		return init.method ? post() : Response.json([]);
+	});
+	render(<InventoryDashboard />);
+	const open = await screen.findByText("Review actions");
+	await user.click(open);
+	await user.selectOptions(
+		await screen.findByLabelText("Action status"),
+		"completed",
+	);
+	const dialog = screen.getByRole("dialog") as HTMLDialogElement;
+	const form = screen.getByText("Record proposal").closest("form");
+	if (!form) throw Error("Missing action form");
+	act(() => {
+		fireEvent.submit(form);
+		fireEvent.submit(form);
+	});
+	expect(post).toHaveBeenCalledTimes(1);
+	expect(fireEvent(dialog, new Event("cancel", { cancelable: true }))).toBe(
+		false,
+	);
+	expect(dialog.open).toBe(true);
+	finish(
+		Response.json({
+			id: "new",
+			status: "completed",
+			managerName: "Linh",
+			createdAt: "2026-01-01T00:00:00Z",
+			note: null,
+		}),
+	);
+	await screen.findByText("Proposal recorded.");
+	dialog.close();
+	fireEvent(dialog, new Event("close"));
+	expect(dialog.isConnected).toBe(false);
+	await user.click(open);
+	await screen.findByRole("dialog");
 });
