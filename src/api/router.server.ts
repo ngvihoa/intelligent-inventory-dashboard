@@ -102,7 +102,7 @@ export const router = {
 			path: "/proposed-actions",
 			summary: "Append a decision, including on replay",
 			description:
-				"Same-origin JSON only. Optional note must contain 1–1000 UTF-16 units after trimming. The session determines the Manager.",
+				"Same-origin JSON only. Optional note must contain at most 1000 UTF-16 units before trimming and nonblank text. The session determines the Manager.",
 		})
 		.input(proposal)
 		.output(action)

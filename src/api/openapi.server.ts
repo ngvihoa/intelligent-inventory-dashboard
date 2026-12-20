@@ -38,7 +38,7 @@ export async function document(prefix: string, errors: Record<number, string>) {
 	const descriptions: Record<string, string> = {
 		400: "Invalid input or repeated query parameter",
 		401: "Missing, invalid or expired Manager session",
-		403: "Unknown or unassigned Dealership or invalid write origin",
+		403: "Unknown or unassigned Dealership",
 		404: "Vehicle outside requested Dealership or missing",
 		500: "Internal server error",
 	};
@@ -53,7 +53,10 @@ export async function document(prefix: string, errors: Record<number, string>) {
 				operation.responses ?? {},
 			)) {
 				if (response && "description" in response && descriptions[code])
-					response.description = descriptions[code];
+					response.description =
+						code === "403" && operation === path?.post
+							? "Unknown or unassigned Dealership or invalid write origin"
+							: descriptions[code];
 			}
 		}
 	}

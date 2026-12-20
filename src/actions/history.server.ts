@@ -54,8 +54,9 @@ function history(trx: typeof db, input: Scope) {
 		.orderBy("a.id", "desc");
 }
 export function listActions(manager: Manager, input: Scope) {
-	return withVehicle(manager, scope.parse(input), async (trx) => {
-		const rows = await history(trx, input).execute();
+	const target = scope.parse(input);
+	return withVehicle(manager, target, async (trx) => {
+		const rows = await history(trx, target).execute();
 		return rows.map((row) => ({
 			...row,
 			createdAt: row.createdAt.toISOString(),

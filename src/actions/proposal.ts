@@ -13,9 +13,9 @@ export const proposal = scope.extend({
 	status: actionStatus,
 	note: z
 		.string()
+		.max(1000)
 		.trim()
 		.min(1)
-		.max(1000)
 		.refine((value) => !/[\uD800-\uDFFF]/u.test(value) && !value.includes("\0"))
 		.optional(),
 });

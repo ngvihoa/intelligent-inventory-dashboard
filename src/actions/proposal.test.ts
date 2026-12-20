@@ -10,13 +10,14 @@ it("accepts independent decisions and trims optional notes", () => {
 	for (const status of ["proposed", "in_progress", "completed", "dismissed"])
 		expect(proposal.parse({ ...input, status }).status).toBe(status);
 	expect(
-		proposal.parse({ ...input, note: ` ${"x".repeat(1000)} ` }).note,
-	).toHaveLength(1000);
+		proposal.parse({ ...input, note: ` ${"x".repeat(998)} ` }).note,
+	).toHaveLength(998);
 });
 it.each([
 	{ status: "sold" },
 	{ note: " " },
 	{ note: null },
+	{ note: "x".padEnd(1001) },
 	{ note: "x".repeat(1001) },
 	{ note: "\0" },
 	{ note: "\ud800" },
