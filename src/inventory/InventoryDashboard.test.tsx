@@ -10,6 +10,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { InventoryDashboard } from "./InventoryDashboard";
 
+// jsdom does not implement the native dialog methods.
+HTMLDialogElement.prototype.showModal = function () {
+	this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+	this.open = false;
+};
 const memberships = [
 	{ id: "a", name: "District 7" },
 	{ id: "b", name: "Can Tho" },
@@ -235,4 +242,24 @@ it("presents vehicle identity and signals under desktop table headers", async ()
 		screen.getByRole("rowheader", { name: /Toyota Camry Q7/ }),
 	).toBeTruthy();
 	expect(screen.getByRole("cell", { name: /In stock 94 days/ })).toBeTruthy();
+});
+it("opens scoped history from a card and retries a failed read", async () => {
+	let attempts = 0;
+	const user = setup((p) => {
+		if (!p.has("vehicleId")) return Response.json(page);
+		expect(Object.fromEntries(p)).toEqual({
+			dealershipId: "a",
+			vehicleId: "1",
+		});
+		return ++attempts === 1
+			? new Response(null, { status: 500 })
+			: Response.json([]);
+	});
+	await user.click(
+		await screen.findByRole("button", { name: "Review actions for Q7" }),
+	);
+	await user.click(await screen.findByText("Retry"));
+	await screen.findByText("No proposed actions yet.");
+	await user.click(screen.getByText("Close"));
+	expect(screen.queryByRole("dialog")).toBeNull();
 });
