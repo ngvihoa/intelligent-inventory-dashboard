@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { InventoryDashboard } from "../inventory/InventoryDashboard";
 
 async function session() {
 	const response = await fetch("/api/auth");
@@ -56,7 +57,7 @@ export function ManagerSignIn() {
 			if (action === "send") setEmail(address);
 			else {
 				setEmail("");
-				setManager((await session()) ?? null);
+				setManager(action === "logout" ? null : ((await session()) ?? null));
 			}
 		} catch {
 			setError(unavailable);
@@ -67,84 +68,92 @@ export function ManagerSignIn() {
 
 	if (manager === undefined) return <output>Checking session…</output>;
 	return (
-		<form
-			className="max-w-md space-y-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void submit(new FormData(event.currentTarget));
-			}}
-		>
-			<h2 className="text-lg font-semibold">
-				{manager ? `Signed in as ${manager}` : "Manager sign-in"}
-			</h2>
-			{!manager &&
-				(email ? (
-					<>
-						<p>
-							If {email} is registered, check your inbox for a code. It expires
-							in five minutes.
-						</p>
+		<>
+			<form
+				className={
+					manager
+						? "flex flex-wrap items-center justify-between gap-3"
+						: "mx-auto max-w-md space-y-4"
+				}
+				onSubmit={(event) => {
+					event.preventDefault();
+					void submit(new FormData(event.currentTarget));
+				}}
+			>
+				<h2 className="text-lg font-semibold">
+					{manager ? `Signed in as ${manager}` : "Manager sign-in"}
+				</h2>
+				{!manager &&
+					(email ? (
+						<>
+							<p>
+								If {email} is registered, check your inbox for a code. It
+								expires in five minutes.
+							</p>
+							<label className="block">
+								Six-digit code
+								<input
+									key="code"
+									className="mt-1 block w-full rounded border p-2"
+									name="code"
+									autoComplete="one-time-code"
+									inputMode="numeric"
+									pattern="[0-9]{6}"
+									title="Enter six digits"
+									onInput={(event) => {
+										event.currentTarget.value =
+											event.currentTarget.value.trim();
+									}}
+									required
+								/>
+							</label>
+						</>
+					) : (
 						<label className="block">
-							Six-digit code
+							Work email
 							<input
-								key="code"
+								key="email"
 								className="mt-1 block w-full rounded border p-2"
-								name="code"
-								autoComplete="one-time-code"
-								inputMode="numeric"
-								pattern="[0-9]{6}"
-								title="Enter six digits"
-								onInput={(event) => {
-									event.currentTarget.value = event.currentTarget.value.trim();
-								}}
+								type="email"
+								name="email"
+								autoComplete="email"
 								required
 							/>
 						</label>
-					</>
-				) : (
-					<label className="block">
-						Work email
-						<input
-							key="email"
-							className="mt-1 block w-full rounded border p-2"
-							type="email"
-							name="email"
-							autoComplete="email"
-							required
-						/>
-					</label>
-				))}
-			{error && (
-				<p className="text-destructive" role="alert">
-					{error}
-				</p>
-			)}
-			<button
-				className="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
-				disabled={busy}
-				type="submit"
-			>
-				{busy
-					? "Please wait…"
-					: manager
-						? "Sign out"
-						: email
-							? "Sign in"
-							: "Send code"}
-			</button>
-			{email && (
+					))}
+				{error && (
+					<p className="text-destructive" role="alert">
+						{error}
+					</p>
+				)}
 				<button
-					type="button"
+					className="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
 					disabled={busy}
-					className="ml-4 underline"
-					onClick={() => {
-						setEmail("");
-						setError("");
-					}}
+					type="submit"
 				>
-					Request another code
+					{busy
+						? "Please wait…"
+						: manager
+							? "Sign out"
+							: email
+								? "Sign in"
+								: "Send code"}
 				</button>
-			)}
-		</form>
+				{email && (
+					<button
+						type="button"
+						disabled={busy}
+						className="ml-4 underline"
+						onClick={() => {
+							setEmail("");
+							setError("");
+						}}
+					>
+						Request another code
+					</button>
+				)}
+			</form>
+			{manager && <InventoryDashboard />}
+		</>
 	);
 }

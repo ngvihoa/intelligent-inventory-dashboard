@@ -28,6 +28,9 @@ const signal = z.object({ reason: z.string() }).nullable();
 const vehicle = z.object({
 	id: z.uuid(),
 	stockNumber: z.string(),
+	askingPrice: z.string().nullable(),
+	year: z.int().nullable(),
+	mileageKm: z.int().nullable(),
 	status,
 	stockedOn: z.iso.date(),
 	soldAt: z.iso.datetime().nullable(),

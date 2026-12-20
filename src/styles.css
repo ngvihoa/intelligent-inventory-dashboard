@@ -20,3 +20,19 @@ body {
   margin: 0;
 }
 
+
+@theme {
+  --color-surface: #fff;
+  --color-muted: #475569;
+  --color-warning: #d97706;
+  --color-warning-soft: #fef3c7;
+  --color-warning-ink: #78350f;
+}
+@layer base {
+  * { border-color: #cbd5e1; }
+  body { background: #f8fafc; color: #0f172a; overflow-wrap: anywhere; }
+  :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+  button:enabled { cursor: pointer; }
+}
+.field { @apply mt-1 block w-full min-w-0 rounded-md border bg-surface p-2 font-normal; }
+.page-button { @apply rounded-md border bg-surface px-3 py-2 font-medium text-primary disabled:text-muted disabled:opacity-60; }
