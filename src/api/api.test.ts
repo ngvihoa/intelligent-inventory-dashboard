@@ -372,8 +372,11 @@ it("denies reads and writes without a session or active membership and hides for
 	] as const) {
 		const input = {
 			...target,
-			vehicleId: (await get(`/inventory?dealershipId=${id(12)}`)).vehicles[0]
-				.id,
+			vehicleId: (
+				await get(
+					status === 404 ? `/inventory?dealershipId=${id(12)}` : inventory,
+				)
+			).vehicles[0].id,
 		};
 		expect(await get(actions(input), cookie, status)).toEqual({ error });
 		expect(await post({ ...decision, ...input }, cookie, status)).toEqual({
