@@ -92,6 +92,13 @@ export const router = {
 		.input(
 			z.strictObject({
 				dealershipId: z.uuid(),
+				search: z
+					.string()
+					.trim()
+					.min(1)
+					.max(100)
+					.refine((value) => !value.includes("\0"))
+					.optional(),
 				status: status.optional(),
 				makeId: z.uuid().optional(),
 				modelId: z.uuid().optional(),
@@ -105,6 +112,19 @@ export const router = {
 			z.object({
 				page: z.int().positive(),
 				pageSize: z.int().min(1).max(100),
+				summary: z.object({
+					total: z.int(),
+					aging: z.int(),
+					missingPhotos: z.int(),
+				}),
+				catalog: z.array(
+					z.object({
+						makeId: z.uuid(),
+						make: z.string(),
+						modelId: z.uuid(),
+						model: z.string(),
+					}),
+				),
 				hasNextPage: z.boolean(),
 				vehicles: z.array(vehicle),
 			}),

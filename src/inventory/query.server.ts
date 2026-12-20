@@ -5,6 +5,7 @@ import { businessDate } from "./signals";
 
 export interface InventoryQuery {
 	dealershipId: string;
+	search?: string;
 	status?: "in_stock" | "reserved" | "sold";
 	makeId?: string;
 	modelId?: string;
@@ -36,7 +37,7 @@ export async function listInventory(
 	const date = businessDate(now, dealership.timezone);
 
 	// Recheck membership in the data query even if access changed after selection.
-	let query = db
+	const scoped = db
 		.selectFrom("vehicles as vehicle")
 		.innerJoin(
 			"dealership_memberships as membership",
@@ -48,7 +49,37 @@ export async function listInventory(
 		.where("vehicle.dealership_id", "=", dealership.id)
 		.leftJoin("trims as trim", "trim.id", "vehicle.trim_id")
 		.leftJoin("models as model", "model.id", "trim.model_id")
-		.leftJoin("makes as make", "make.id", "model.make_id")
+		.leftJoin("makes as make", "make.id", "model.make_id");
+	const groups = await scoped
+		.select([
+			"make.id as makeId",
+			"make.name as make",
+			"model.id as modelId",
+			"model.name as model",
+			sql<number>`count(*)::int`.as("total"),
+			sql<number>`count(*) filter (where vehicle.status <> 'sold' and vehicle.stocked_on < ${date.agingBefore})::int`.as(
+				"aging",
+			),
+			sql<number>`count(*) filter (where vehicle.status <> 'sold' and not exists (select 1 from vehicle_photos p where p.vehicle_id = vehicle.id))::int`.as(
+				"missingPhotos",
+			),
+		])
+		.groupBy(["make.id", "make.name", "model.id", "model.name"])
+		.orderBy("make.name")
+		.orderBy("model.name")
+		.execute();
+	const summary = { total: 0, aging: 0, missingPhotos: 0 };
+	const catalog = groups.flatMap(
+		({ makeId, make, modelId, model, total, aging, missingPhotos }) => {
+			summary.total += total;
+			summary.aging += aging;
+			summary.missingPhotos += missingPhotos;
+			return makeId && make && modelId && model
+				? [{ makeId, make, modelId, model }]
+				: [];
+		},
+	);
+	let query = scoped
 		.select((eb) =>
 			jsonObjectFrom(
 				eb
@@ -88,6 +119,10 @@ export async function listInventory(
 				"photoIds",
 			),
 		);
+	if (input.search)
+		query = query.where(
+			sql<boolean>`strpos(lower(concat_ws(' ',vehicle.stock_number,make.name,model.name,trim.name)),lower(${input.search})) > 0`,
+		);
 	if (input.status !== undefined)
 		query = query.where("vehicle.status", "=", input.status);
 	if (input.makeId !== undefined)
@@ -110,6 +145,8 @@ export async function listInventory(
 	return {
 		page,
 		pageSize,
+		summary,
+		catalog,
 		hasNextPage: rows.length > pageSize,
 		vehicles: rows.slice(0, pageSize).map((vehicle) => ({
 			...vehicle,

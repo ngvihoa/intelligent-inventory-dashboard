@@ -78,6 +78,8 @@ it("paginates and combines stock, catalog and signal filters", async () => {
 	expect(await get(`${inventory}&status=sold`)).toMatchObject({ vehicles: [] });
 });
 it.each([
+	"search=%00",
+	`search=${"x".repeat(101)}`,
 	"page=0",
 	"page=1.5",
 	"page=-1",
@@ -309,4 +311,17 @@ it("documents secure cookies for a normalized HTTPS origin", async () => {
 	} finally {
 		vi.unstubAllEnvs();
 	}
+});
+
+it("searches literal text across stock and catalog while retaining dealership totals", async () => {
+	const page = await get(`${inventory}&search=TOYOTA%20cor&pageSize=1`);
+	expect(page.vehicles).toMatchObject([{ stockNumber: "Q7-1002" }]);
+	expect(page.summary).toMatchObject({ total: 2, missingPhotos: 1 });
+	expect(page.catalog).toMatchObject([
+		{ model: "Camry" },
+		{ model: "Corolla" },
+	]);
+	for (const search of ["CT-2001", "%25", "_"])
+		expect((await get(`${inventory}&search=${search}`)).vehicles).toEqual([]);
+	expect((await get(`${inventory}&search=q7-1001`)).vehicles).toHaveLength(1);
 });
