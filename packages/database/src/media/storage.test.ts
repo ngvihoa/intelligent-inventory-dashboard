@@ -44,3 +44,21 @@ it("publishes bounded original/thumbnail pairs and rejects path traversal", asyn
 		await rm(root, { recursive: true, force: true });
 	}
 }, 20000);
+it("accepts an aliased root but blocks linked subdirectories", async () => {
+	const { mkdir, symlink } = await import("node:fs/promises");
+	const root = await mkdtemp(join(tmpdir(), "media-links-"));
+	try {
+		const real = join(root, "real");
+		await mkdir(real);
+		const alias = join(root, "alias");
+		await symlink(real, alias, "junction");
+		const store = localStorage(alias);
+		await store.put("makes/test.webp", Buffer.from("test"));
+		await symlink(root, join(real, "vehicles"), "junction");
+		await expect(
+			store.view("vehicles/00000000-0000-4000-8000-000000000001-1.webp"),
+		).rejects.toThrow("Unsafe media directory");
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});

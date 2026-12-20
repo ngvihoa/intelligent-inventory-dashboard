@@ -35,9 +35,16 @@ export function localStorage(
 	root = join(homedir(), ".keyloop", "inventory-demo"),
 ): Storage {
 	async function pathFor(key: string) {
-		const path = resolve(root, checkKey(key));
-		await mkdir(dirname(path), { recursive: true });
-		if ((await realpath(dirname(path))) !== dirname(path))
+		checkKey(key);
+		await mkdir(root, { recursive: true });
+		const path = resolve(await realpath(root), key);
+		await mkdir(dirname(path)).catch((e) => {
+			if (e.code !== "EEXIST") throw e;
+		});
+		if (
+			!(await lstat(dirname(path))).isDirectory() ||
+			(await realpath(dirname(path))) !== dirname(path)
+		)
 			throw Error("Unsafe media directory");
 		const stat = await lstat(path).catch((e) => {
 			if (e.code !== "ENOENT") throw e;
