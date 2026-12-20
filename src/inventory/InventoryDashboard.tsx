@@ -1,13 +1,12 @@
 import type { InferRouterOutputs } from "@orpc/server";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { router } from "../api/router.server";
 import { VehicleList } from "./VehicleList";
 
 type Responses = InferRouterOutputs<typeof router>;
 export type Inventory = Responses["inventory"];
 
-function useRead<T>(path: string, search = "") {
-	const dispatched = useRef("");
+function useRead<T>(path: string) {
 	const [attempt, retry] = useState(0);
 	const [result, setResult] = useState<{
 		path: string;
@@ -19,7 +18,6 @@ function useRead<T>(path: string, search = "") {
 		const controller = new AbortController();
 		setResult(undefined);
 		async function read() {
-			dispatched.current = search;
 			try {
 				const response = await fetch(`/api/v1/${path}`, {
 					signal: controller.signal,
@@ -34,14 +32,9 @@ function useRead<T>(path: string, search = "") {
 					setResult({ path, attempt, error: 500 });
 			}
 		}
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		if (search && search !== dispatched.current) timer = setTimeout(read, 180);
-		else void read();
-		return () => {
-			clearTimeout(timer);
-			controller.abort();
-		};
-	}, [path, attempt, search]);
+		void read();
+		return () => controller.abort();
+	}, [path, attempt]);
 	const current =
 		result?.path === path && result.attempt === attempt ? result : undefined;
 	return {
@@ -86,6 +79,7 @@ export function InventoryDashboard() {
 	const dealershipId = selected || data[0].id;
 	return (
 		<section className="mt-5 space-y-5 tabular-nums">
+			<h2 className="text-xl font-semibold">Inventory review</h2>
 			<label className="block max-w-md font-semibold">
 				Dealership
 				<select
@@ -116,18 +110,27 @@ const initial = {
 function Review({ dealershipId }: { dealershipId: string }) {
 	const [filters, setFilters] = useState(initial);
 	const [page, setPage] = useState(1);
+	const [draft, setDraft] = useState("");
+	const pending = draft !== filters.search;
+	useEffect(() => {
+		if (!pending) return;
+		const timer = setTimeout(() => {
+			setFilters((current) => ({ ...current, search: draft }));
+			setPage(1);
+		}, 180);
+		return () => clearTimeout(timer);
+	}, [draft, pending]);
 	function change(values: Partial<typeof initial>) {
-		setFilters({ ...filters, ...values });
+		const search = values.search ?? draft;
+		setDraft(search);
+		setFilters({ ...filters, ...values, search });
 		setPage(1);
 	}
 	const params = new URLSearchParams({ dealershipId, page: String(page) });
 	for (const [key, value] of Object.entries(filters)) {
 		if (value && String(value).trim()) params.set(key, String(value).trim());
 	}
-	const { data, error, retry } = useRead<Inventory>(
-		`inventory?${params}`,
-		params.get("search") ?? "",
-	);
+	const { data, error, retry } = useRead<Inventory>(`inventory?${params}`);
 	const [previous, remember] =
 		useState<Pick<Inventory, "summary" | "catalog">>();
 	useEffect(() => {
@@ -176,8 +179,8 @@ function Review({ dealershipId }: { dealershipId: string }) {
 								type="search"
 								placeholder="Stock number, make, model or trim"
 								maxLength={100}
-								value={filters.search}
-								onChange={(e) => change({ search: e.target.value })}
+								value={draft}
+								onChange={(e) => setDraft(e.target.value)}
 							/>
 						</label>
 						<label>
@@ -271,8 +274,8 @@ function Review({ dealershipId }: { dealershipId: string }) {
 						<button
 							className="page-button"
 							type="button"
-							aria-disabled={page === 1}
-							onClick={() => page > 1 && setPage(page - 1)}
+							aria-disabled={pending || page === 1}
+							onClick={() => !pending && page > 1 && setPage(page - 1)}
 						>
 							Previous
 						</button>
@@ -280,8 +283,8 @@ function Review({ dealershipId }: { dealershipId: string }) {
 						<button
 							className="page-button"
 							type="button"
-							aria-disabled={!data?.hasNextPage}
-							onClick={() => data?.hasNextPage && setPage(page + 1)}
+							aria-disabled={pending || !data?.hasNextPage}
+							onClick={() => !pending && data?.hasNextPage && setPage(page + 1)}
 						>
 							Next
 						</button>

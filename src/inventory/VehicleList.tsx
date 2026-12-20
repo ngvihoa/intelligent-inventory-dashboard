@@ -33,7 +33,7 @@ function fields(v: Inventory["vehicles"][number]) {
 			</div>
 		),
 		"Latest proposed action": v.latestProposedAction
-			? `${v.latestProposedAction.status.replaceAll("_", " ")} · ${v.latestProposedAction.managerName}`
+			? `${v.latestProposedAction.status[0].toUpperCase() + v.latestProposedAction.status.slice(1).replaceAll("_", " ")} · ${v.latestProposedAction.managerName}`
 			: "None",
 	};
 }
@@ -55,7 +55,7 @@ export function VehicleList({ vehicles }: { vehicles: Inventory["vehicles"] }) {
 		identity: (
 			<>
 				{[v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") ||
-					"Vehicle"}
+					"Vehicle"}{" "}
 				<span className="block font-normal text-muted">
 					{v.stockNumber}
 					{v.mileageKm !== null && ` · ${v.mileageKm.toLocaleString()} km`}
@@ -83,33 +83,35 @@ export function VehicleList({ vehicles }: { vehicles: Inventory["vehicles"] }) {
 			</ul>
 		);
 	return (
-		<table aria-label="Vehicles" className="w-full text-left text-sm">
-			<thead>
-				<tr>
-					<th scope="col" className="p-3 text-muted">
-						Vehicle
-					</th>
-					{rows[0]?.cells.map(([title]) => (
-						<th scope="col" className="p-3 text-muted" key={title}>
-							{title}
+		<div className="overflow-x-auto">
+			<table aria-label="Vehicles" className="w-full text-left text-sm">
+				<thead>
+					<tr>
+						<th scope="col" className="p-3 text-muted">
+							Vehicle
 						</th>
-					))}
-				</tr>
-			</thead>
-			<tbody>
-				{rows.map(({ id, style, cells, identity }) => (
-					<tr key={id} className={cn(style, "align-top")}>
-						<th scope="row" className="p-3">
-							{identity}
-						</th>
-						{cells.map(([title, value]) => (
-							<td key={title} className="p-3">
-								{value}
-							</td>
+						{rows[0]?.cells.map(([title]) => (
+							<th scope="col" className="p-3 text-muted" key={title}>
+								{title}
+							</th>
 						))}
 					</tr>
-				))}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{rows.map(({ id, style, cells, identity }) => (
+						<tr key={id} className={cn(style, "align-top")}>
+							<th scope="row" className="p-3">
+								{identity}
+							</th>
+							{cells.map(([title, value]) => (
+								<td key={title} className="p-3">
+									{value}
+								</td>
+							))}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
 	);
 }

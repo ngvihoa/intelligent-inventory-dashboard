@@ -94,7 +94,7 @@ export function ManagerSignIn() {
 								Six-digit code
 								<input
 									key="code"
-									className="mt-1 block w-full rounded border p-2"
+									className="field"
 									name="code"
 									autoComplete="one-time-code"
 									inputMode="numeric"
@@ -113,7 +113,7 @@ export function ManagerSignIn() {
 							Work email
 							<input
 								key="email"
-								className="mt-1 block w-full rounded border p-2"
+								className="field"
 								type="email"
 								name="email"
 								autoComplete="email"
@@ -127,7 +127,7 @@ export function ManagerSignIn() {
 					</p>
 				)}
 				<button
-					className="rounded bg-primary px-4 py-2 text-white disabled:opacity-60"
+					className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60"
 					disabled={busy}
 					type="submit"
 				>

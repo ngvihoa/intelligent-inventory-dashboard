@@ -2,6 +2,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-primary-foreground: #fff;
   --color-primary: #1d4ed8;
   --color-destructive: #b91c1c;
   --color-border: #cbd5e1;

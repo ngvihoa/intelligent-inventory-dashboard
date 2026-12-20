@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { InventoryDashboard } from "./InventoryDashboard";
@@ -31,6 +37,7 @@ const page = {
 	hasNextPage: true,
 };
 afterEach(() => {
+	vi.useRealTimers();
 	cleanup();
 	vi.unstubAllGlobals();
 });
@@ -150,7 +157,15 @@ it("coalesces typed search and clears model and page on make changes", async () 
 		return Response.json(page);
 	});
 	await screen.findByText("Q7");
-	await user.type(screen.getByRole("searchbox"), "Camry");
+	vi.useFakeTimers();
+	const input = screen.getByRole("searchbox");
+	for (const value of ["C", "Ca", "Camry"])
+		fireEvent.change(input, { target: { value } });
+	await act(() => vi.advanceTimersByTimeAsync(179));
+	expect(screen.getByText("Q7")).toBeTruthy();
+	expect(searches).toHaveLength(1);
+	await act(() => vi.advanceTimersByTimeAsync(1));
+	vi.useRealTimers();
 	await screen.findByText("Q7");
 	expect(searches).toHaveLength(2);
 	await user.selectOptions(screen.getByLabelText("Model"), "c");
@@ -202,5 +217,22 @@ it("shows listing details and latest attribution", async () => {
 	expect(screen.getByText(/123 km/)).toBeTruthy();
 	expect(screen.getByText(/500.*000.*000/)).toBeTruthy();
 	expect(screen.getByText(/Photos .*1/)).toBeTruthy();
-	expect(screen.getByText(/in progress .*Linh/)).toBeTruthy();
+	expect(screen.getByText(/In progress .*Linh/)).toBeTruthy();
+});
+
+it("presents vehicle identity and signals under desktop table headers", async () => {
+	vi.stubGlobal("matchMedia", () => ({
+		matches: true,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	}));
+	setup(() => Response.json(page));
+	await screen.findByRole("table", { name: "Vehicles" });
+	expect(
+		screen.getByRole("columnheader", { name: "Signals & photos" }),
+	).toBeTruthy();
+	expect(
+		screen.getByRole("rowheader", { name: /Toyota Camry Q7/ }),
+	).toBeTruthy();
+	expect(screen.getByRole("cell", { name: /In stock 94 days/ })).toBeTruthy();
 });
