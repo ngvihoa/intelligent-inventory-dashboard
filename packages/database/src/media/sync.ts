@@ -1,6 +1,6 @@
 import type { generate } from "../seed/generate";
 import type { SeedWriter } from "../seed/writer";
-import { publish } from "./prepare";
+import { photoPlan, publish } from "./prepare";
 import { type Storage, thumbnail } from "./storage";
 
 type Rows = ReturnType<typeof generate>;
@@ -46,6 +46,20 @@ export async function syncPhotos(
 	storage: Storage,
 	stale: Set<string>,
 ) {
+	// Detached rows were seed-owned. Any remaining reference to a planned key is unrelated.
+	const keys = photoPlan(rows).flatMap((p) => [
+		p.object_key,
+		thumbnail(p.object_key),
+	]);
+	if (
+		keys.length &&
+		(await trx
+			.selectFrom("vehicle_photos")
+			.select("id")
+			.where("object_key", "in", keys)
+			.executeTakeFirst())
+	)
+		throw Error("Demo photo key belongs to another record");
 	const photos = await publish(storage, rows);
 	for (const p of photos) stale.delete(p.object_key);
 	for (let i = 0; i < photos.length; i += 500) {
@@ -67,9 +81,14 @@ export async function cleanPhotos(
 	const used = await trx
 		.selectFrom("vehicle_photos")
 		.select("object_key")
-		.where("object_key", "in", [...keys])
+		.where(
+			"object_key",
+			"in",
+			[...keys].flatMap((key) => [key, thumbnail(key)]),
+		)
 		.execute();
-	for (const row of used) keys.delete(row.object_key);
+	for (const row of used)
+		keys.delete(row.object_key.replace("-thumb.webp", ".webp"));
 	for (const key of keys) {
 		await storage.remove(thumbnail(key));
 		await storage.remove(key);

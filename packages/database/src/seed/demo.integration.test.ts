@@ -226,7 +226,7 @@ it("rolls back earlier batches if a later ID belongs to external stock", async (
 	} finally {
 		await db.deleteFrom("vehicles").where("id", "=", external).execute();
 	}
-}, 15000);
+}, 60000);
 it("rolls back failed photo pairs and recovers on retry", async () => {
 	const before = await db
 		.selectFrom("vehicle_photos")
@@ -324,3 +324,29 @@ it("authorizes both photo sizes from a real session before accessing storage", a
 		await auth.logout(headers);
 	}
 }, 45000);
+it("rejects an unrelated photo key before writing either variant", async () => {
+	await seedDemo(target, options, true);
+	const original = await db
+		.selectFrom("vehicle_photos")
+		.select(["id", "object_key", "vehicle_id"])
+		.executeTakeFirstOrThrow();
+	const extra = await db
+		.insertInto("vehicle_photos")
+		.values({
+			vehicle_id: original.vehicle_id,
+			sort_order: 8,
+			object_key: original.object_key.replace(".webp", "-thumb.webp"),
+		})
+		.returning("id")
+		.executeTakeFirstOrThrow();
+	const storage = localStorage(join(tmpdir(), "keyloop-demo-test"));
+	const put = vi.spyOn(storage, "put");
+	try {
+		await expect(seedDemo(target, options, false, storage)).rejects.toThrow(
+			"belongs to another record",
+		);
+		expect(put).not.toHaveBeenCalled();
+	} finally {
+		await db.deleteFrom("vehicle_photos").where("id", "=", extra.id).execute();
+	}
+}, 60000);

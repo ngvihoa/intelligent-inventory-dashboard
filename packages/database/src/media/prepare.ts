@@ -22,11 +22,8 @@ function image(file: string, small = false) {
 	}
 	return result;
 }
-export async function publish(
-	storage: Storage,
-	rows: ReturnType<typeof generate>,
-) {
-	const records = rows.flatMap(({ vehicle: v, plannedPhotos }) =>
+export function photoPlan(rows: ReturnType<typeof generate>) {
+	return rows.flatMap(({ vehicle: v, plannedPhotos }) =>
 		selectPhotos(v.trim_id, v.exterior_color)
 			.slice(0, plannedPhotos)
 			.map(({ file }, index) => ({
@@ -36,6 +33,12 @@ export async function publish(
 				object_key: `vehicles/${v.id}-${index + 1}.webp`,
 			})),
 	);
+}
+export async function publish(
+	storage: Storage,
+	rows: ReturnType<typeof generate>,
+) {
+	const records = photoPlan(rows);
 	const jobs = logos.map(
 		(a) => async () => storage.put(`makes/${a.file}`, await image(a.file)),
 	);
