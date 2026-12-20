@@ -26,8 +26,8 @@ it("allocates correlated stock and photo plans without changing the requested to
 	for (const age of [89, 90, 91])
 		expect(vehicles.some((v, i) => ages[i] === age && !v.sold_at)).toBe(true);
 	expect(
-		[0, 3, 7, 12].map((n) => rows.filter((r) => r.plannedPhotos <= n).length),
-	).toEqual([75, 175, 375, 500]);
+		[0, 1, 2].map((n) => rows.filter((r) => r.plannedPhotos <= n).length),
+	).toEqual([75, 250, 500]);
 	expect(
 		rows.some((r, i) => !r.plannedPhotos && ages[i] > 90 && !r.vehicle.sold_at),
 	).toBe(true);
@@ -40,6 +40,9 @@ it("allocates correlated stock and photo plans without changing the requested to
 	expect(new Set(vehicles.map((v) => v.dealership_id)).size).toBe(8);
 	expect(new Set(vehicles.map((v) => v.vin)).size).toBe(500);
 	expect(vehicles.some((v) => v.asking_price < v.acquisition_cost)).toBe(true);
+	expect(
+		rows.filter((r, i) => !r.plannedPhotos && ages[i] <= 30).length,
+	).toBeGreaterThan(25);
 	const trims = new Set(variants.map((v) => v.trim.id));
 	for (const v of vehicles) {
 		expect(trims.has(v.trim_id)).toBe(true);

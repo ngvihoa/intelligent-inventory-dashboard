@@ -118,16 +118,11 @@ export function generate(input: z.input<typeof config>) {
 	if (aging > 0 && count(15) > 0)
 		[photoCounts[0], photoCounts[aging]] = [photoCounts[aging], photoCounts[0]];
 	const photos = new Map(
-		photoCounts.map(({ i }, rank) => [
-			i,
-			rank < count(15)
-				? 0
-				: rank < count(35)
-					? int(1, 3)
-					: rank < count(75)
-						? int(4, 7)
-						: int(8, 12),
-		]),
+		photoCounts.map(({ i }, rank) => {
+			// Advance the original seed stream once per illustrated vehicle so existing VINs, branches and prices stay stable.
+			if (rank >= count(15)) int(1, 3);
+			return [i, rank < count(15) ? 0 : rank < count(50) ? 1 : 2] as const;
+		}),
 	);
 	const pools = preferred.map((make) =>
 		variants.flatMap(
