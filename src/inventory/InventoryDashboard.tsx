@@ -1,12 +1,13 @@
 import type { InferRouterOutputs } from "@orpc/server";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { router } from "../api/router.server";
 import { VehicleList } from "./VehicleList";
 
 type Responses = InferRouterOutputs<typeof router>;
 export type Inventory = Responses["inventory"];
 
-function useRead<T>(path: string) {
+function useRead<T>(path: string, search = "") {
+	const dispatched = useRef("");
 	const [attempt, retry] = useState(0);
 	const [result, setResult] = useState<{
 		path: string;
@@ -18,6 +19,7 @@ function useRead<T>(path: string) {
 		const controller = new AbortController();
 		setResult(undefined);
 		async function read() {
+			dispatched.current = search;
 			try {
 				const response = await fetch(`/api/v1/${path}`, {
 					signal: controller.signal,
@@ -32,9 +34,14 @@ function useRead<T>(path: string) {
 					setResult({ path, attempt, error: 500 });
 			}
 		}
-		void read();
-		return () => controller.abort();
-	}, [path, attempt]);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		if (search && search !== dispatched.current) timer = setTimeout(read, 180);
+		else void read();
+		return () => {
+			clearTimeout(timer);
+			controller.abort();
+		};
+	}, [path, attempt, search]);
 	const current =
 		result?.path === path && result.attempt === attempt ? result : undefined;
 	return {
@@ -117,7 +124,10 @@ function Review({ dealershipId }: { dealershipId: string }) {
 	for (const [key, value] of Object.entries(filters)) {
 		if (value && String(value).trim()) params.set(key, String(value).trim());
 	}
-	const { data, error, retry } = useRead<Inventory>(`inventory?${params}`);
+	const { data, error, retry } = useRead<Inventory>(
+		`inventory?${params}`,
+		params.get("search") ?? "",
+	);
 	const [previous, remember] =
 		useState<Pick<Inventory, "summary" | "catalog">>();
 	useEffect(() => {
@@ -212,7 +222,7 @@ function Review({ dealershipId }: { dealershipId: string }) {
 									.filter((c) => !filters.makeId || filters.makeId === c.makeId)
 									.map((c) => (
 										<option key={c.modelId} value={c.modelId}>
-											{c.model}
+											{filters.makeId ? c.model : `${c.make} ${c.model}`}
 										</option>
 									))}
 							</select>
@@ -261,8 +271,8 @@ function Review({ dealershipId }: { dealershipId: string }) {
 						<button
 							className="page-button"
 							type="button"
-							disabled={page === 1}
-							onClick={() => setPage(page - 1)}
+							aria-disabled={page === 1}
+							onClick={() => page > 1 && setPage(page - 1)}
 						>
 							Previous
 						</button>
@@ -270,8 +280,8 @@ function Review({ dealershipId }: { dealershipId: string }) {
 						<button
 							className="page-button"
 							type="button"
-							disabled={!data?.hasNextPage}
-							onClick={() => setPage(page + 1)}
+							aria-disabled={!data?.hasNextPage}
+							onClick={() => data?.hasNextPage && setPage(page + 1)}
 						>
 							Next
 						</button>

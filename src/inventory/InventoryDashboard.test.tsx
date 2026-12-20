@@ -10,7 +10,10 @@ const memberships = [
 ];
 const page = {
 	summary: { total: 32, aging: 12, missingPhotos: 7 },
-	catalog: [{ makeId: "t", make: "Toyota", modelId: "c", model: "Camry" }],
+	catalog: [
+		{ makeId: "t", make: "Toyota", modelId: "c", model: "Camry" },
+		{ makeId: "h", make: "Honda", modelId: "v", model: "Civic" },
+	],
 	vehicles: [
 		{
 			id: "1",
@@ -87,7 +90,9 @@ it("keeps search, status, catalog and both signals across pages and resets", asy
 	await user.selectOptions(screen.getByLabelText("Model"), "c");
 	await user.click(screen.getByLabelText(/Aging only/));
 	await user.click(screen.getByLabelText(/Missing photos only/));
+	await screen.findByText("Q7");
 	await user.click(screen.getByText("Next"));
+	await screen.findByText("Q7");
 	expect(last).toEqual({
 		dealershipId: "a",
 		page: "2",
@@ -99,6 +104,7 @@ it("keeps search, status, catalog and both signals across pages and resets", asy
 		search: "Q",
 	});
 	await user.click(screen.getByText("Previous"));
+	await screen.findByText("Q7");
 	expect(last).toMatchObject({ page: "1", search: "Q" });
 	await user.click(screen.getByText("Reset filters"));
 	await screen.findByText("Q7");
@@ -135,4 +141,66 @@ it("shows loading and retries unavailable inventory", async () => {
 	await screen.findByRole("alert");
 	await user.click(screen.getByText("Retry"));
 	await screen.findByText("Q7");
+});
+
+it("coalesces typed search and clears model and page on make changes", async () => {
+	const searches: string[] = [];
+	const user = setup((p) => {
+		searches.push(p.toString());
+		return Response.json(page);
+	});
+	await screen.findByText("Q7");
+	await user.type(screen.getByRole("searchbox"), "Camry");
+	await screen.findByText("Q7");
+	expect(searches).toHaveLength(2);
+	await user.selectOptions(screen.getByLabelText("Model"), "c");
+	await screen.findByText("Q7");
+	await user.click(screen.getByText("Next"));
+	await screen.findByText("Page 2");
+	await user.selectOptions(screen.getByLabelText("Make"), "h");
+	await screen.findByText("Q7");
+	expect(Object.fromEntries(new URLSearchParams(searches.at(-1)))).toEqual({
+		dealershipId: "a",
+		search: "Camry",
+		makeId: "h",
+		page: "1",
+	});
+});
+it("retries a failed membership read", async () => {
+	const user = userEvent.setup();
+	vi.stubGlobal(
+		"fetch",
+		vi
+			.fn()
+			.mockRejectedValueOnce(Error())
+			.mockResolvedValueOnce(Response.json(memberships))
+			.mockResolvedValueOnce(Response.json(page)),
+	);
+	render(<InventoryDashboard />);
+	await user.click(await screen.findByText("Retry"));
+	await screen.findByText("Q7");
+});
+it("shows listing details and latest attribution", async () => {
+	setup(() =>
+		Response.json({
+			...page,
+			vehicles: [
+				{
+					...page.vehicles[0],
+					year: 2024,
+					trim: "LE",
+					askingPrice: "500000000",
+					mileageKm: 123,
+					photoIds: ["p"],
+					missingPhotos: null,
+					latestProposedAction: { status: "in_progress", managerName: "Linh" },
+				},
+			],
+		}),
+	);
+	await screen.findByText("2024 Toyota Camry LE");
+	expect(screen.getByText(/123 km/)).toBeTruthy();
+	expect(screen.getByText(/500.*000.*000/)).toBeTruthy();
+	expect(screen.getByText(/Photos .*1/)).toBeTruthy();
+	expect(screen.getByText(/in progress .*Linh/)).toBeTruthy();
 });

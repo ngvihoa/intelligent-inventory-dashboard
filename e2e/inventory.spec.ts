@@ -68,10 +68,13 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 	await page.getByRole("button", { name: "Next" }).press("Enter");
 	await expect(page.getByText(/Aging · In stock \d+ days/)).toHaveCount(1);
 	await expect(page.getByText("Page 2")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+	await expect(page.getByRole("table", { name: "Vehicles" })).toBeVisible();
 	await page.setViewportSize({ width: 360, height: 740 });
 	await page.getByRole("button", { name: "Reset filters" }).press("Enter");
 	await page.getByLabel("Missing photos only").press("Space");
 	await page.getByRole("searchbox").fill("Corolla");
+	await expect(page.getByRole("list", { name: "Vehicles" })).toBeVisible();
 	await expect(page.getByText("Q7-1002")).toBeVisible();
 	await expect(page.getByText(/No listing photos/)).toHaveCount(1);
 	await expect(page.getByText("CT-2001")).toHaveCount(0);

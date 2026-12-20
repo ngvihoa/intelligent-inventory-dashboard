@@ -1,86 +1,112 @@
-import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { useSyncExternalStore } from "react";
+import { cn } from "../cn";
 import type { Inventory } from "./InventoryDashboard";
 
-function cn(...values: ClassValue[]) {
-	return twMerge(clsx(values));
+function fields(v: Inventory["vehicles"][number]) {
+	return {
+		"Stock status": {
+			in_stock: "In stock",
+			reserved: "Reserved",
+			sold: "Sold",
+		}[v.status],
+		"Days in stock": v.daysInStock ?? "Unknown",
+		"Asking price": v.askingPrice
+			? `${BigInt(v.askingPrice).toLocaleString()} ₫`
+			: "Unavailable",
+		"Signals & photos": (
+			<div className="space-y-1">
+				{v.aging && (
+					<p className="w-fit rounded bg-warning-soft px-2 py-1 font-semibold text-warning-ink">
+						Aging · {v.aging.reason}
+					</p>
+				)}
+				<p className="text-muted">
+					{v.missingPhotos ? (
+						<>
+							<span aria-hidden="true">▧ </span>
+							{v.missingPhotos.reason}
+						</>
+					) : (
+						`Photos · ${v.photoIds.length}`
+					)}
+				</p>
+			</div>
+		),
+		"Latest proposed action": v.latestProposedAction
+			? `${v.latestProposedAction.status.replaceAll("_", " ")} · ${v.latestProposedAction.managerName}`
+			: "None",
+	};
+}
+const wide = "(min-width: 64rem)";
+function subscribe(update: () => void) {
+	const media = window.matchMedia?.(wide);
+	media?.addEventListener("change", update);
+	return () => media?.removeEventListener("change", update);
 }
 export function VehicleList({ vehicles }: { vehicles: Inventory["vehicles"] }) {
+	const desktop = useSyncExternalStore(
+		subscribe,
+		() => window.matchMedia?.(wide).matches ?? false,
+		() => false,
+	);
+	const rows = vehicles.map((v) => ({
+		id: v.id,
+		style: cn("border bg-surface", v.aging && "border-l-4 border-l-warning"),
+		identity: (
+			<>
+				{[v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") ||
+					"Vehicle"}
+				<span className="block font-normal text-muted">
+					{v.stockNumber}
+					{v.mileageKm !== null && ` · ${v.mileageKm.toLocaleString()} km`}
+				</span>
+			</>
+		),
+		cells: Object.entries(fields(v)),
+	}));
+	if (!desktop)
+		return (
+			<ul aria-label="Vehicles" className="space-y-3 text-sm">
+				{rows.map(({ id, style, cells, identity }) => (
+					<li key={id} className={cn(style, "rounded-lg p-4")}>
+						<h3 className="font-semibold">{identity}</h3>
+						<dl>
+							{cells.map(([title, value]) => (
+								<div key={title} className="mt-2">
+									<dt className="text-xs text-muted">{title}</dt>
+									<dd>{value}</dd>
+								</div>
+							))}
+						</dl>
+					</li>
+				))}
+			</ul>
+		);
 	return (
-		<table
-			aria-label="Vehicles"
-			className="block w-full text-left text-sm lg:table"
-		>
-			<thead className="sr-only lg:not-sr-only lg:table-header-group">
+		<table aria-label="Vehicles" className="w-full text-left text-sm">
+			<thead>
 				<tr>
-					{[
-						"Vehicle",
-						"Stock status",
-						"Days in stock",
-						"Asking price",
-						"Signals & photos",
-						"Latest proposed action",
-					].map((h) => (
-						<th key={h} scope="col" className="p-3 text-muted">
-							{h}
+					<th scope="col" className="p-3 text-muted">
+						Vehicle
+					</th>
+					{rows[0]?.cells.map(([title]) => (
+						<th scope="col" className="p-3 text-muted" key={title}>
+							{title}
 						</th>
 					))}
 				</tr>
 			</thead>
-			<tbody className="block space-y-3 lg:table-row-group">
-				{vehicles.map((v) => (
-					<tr
-						key={v.id}
-						className={cn(
-							"grid gap-2 rounded-lg border bg-surface p-4 align-top lg:table-row",
-							v.aging && "border-l-4 border-l-warning",
-						)}
-					>
-						<th scope="row" className="lg:p-3">
-							{[v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") ||
-								"Vehicle"}
-							<span className="block font-normal text-muted">
-								{v.stockNumber}
-								{v.mileageKm !== null &&
-									` · ${v.mileageKm.toLocaleString()} km`}
-							</span>
+			<tbody>
+				{rows.map(({ id, style, cells, identity }) => (
+					<tr key={id} className={cn(style, "align-top")}>
+						<th scope="row" className="p-3">
+							{identity}
 						</th>
-						<td className="capitalize lg:p-3">
-							{v.status.replaceAll("_", " ")}
-						</td>
-						<td className="lg:p-3">
-							<span className="lg:hidden">Days in stock · </span>
-							{v.daysInStock ?? "Unknown"}
-						</td>
-						<td className="lg:p-3">
-							<span className="lg:hidden">Asking price · </span>
-							{v.askingPrice
-								? `${BigInt(v.askingPrice).toLocaleString()} ₫`
-								: "Unavailable"}
-						</td>
-						<td className="space-y-1 lg:p-3">
-							{v.aging && (
-								<p className="w-fit rounded bg-warning-soft px-2 py-1 font-semibold text-warning-ink">
-									Aging · {v.aging.reason}
-								</p>
-							)}
-							<p className="text-muted">
-								{v.missingPhotos ? (
-									<>
-										<span aria-hidden="true">▧ </span>
-										{v.missingPhotos.reason}
-									</>
-								) : (
-									`Photos · ${v.photoIds.length}`
-								)}
-							</p>
-						</td>
-						<td className="lg:p-3">
-							<span className="lg:hidden">Latest proposed action · </span>
-							{v.latestProposedAction
-								? `${v.latestProposedAction.status.replaceAll("_", " ")} · ${v.latestProposedAction.managerName}`
-								: "None"}
-						</td>
+						{cells.map(([title, value]) => (
+							<td key={title} className="p-3">
+								{value}
+							</td>
+						))}
 					</tr>
 				))}
 			</tbody>
