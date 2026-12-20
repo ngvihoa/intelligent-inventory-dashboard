@@ -1,7 +1,31 @@
 import { db } from "@inventory/database";
 import { expect, test } from "@playwright/test";
 
-let rows: { id: string }[] = [];
+const dealershipId = "00000000-0000-4000-8000-000000000011";
+const fixtures = Array.from({ length: 26 }, (_, i) => ({
+	id: `00000000-0000-4000-8000-0000000005${String(i).padStart(2, "0")}`,
+	dealership_id: dealershipId,
+	stock_number: `E2E-${i}`,
+	status: "reserved" as const,
+	stocked_on: "2000-01-01",
+}));
+async function removeFixtures() {
+	await db
+		.deleteFrom("vehicles")
+		.where("dealership_id", "=", dealershipId)
+		.where(
+			"id",
+			"in",
+			fixtures.map((row) => row.id),
+		)
+		.execute();
+}
+test.beforeEach(async () => {
+	await removeFixtures();
+	await db.deleteFrom("otp_sends").execute();
+	await db.insertInto("vehicles").values(fixtures).execute();
+});
+test.afterEach(removeFixtures);
 test("review assigned inventory on desktop and by keyboard on a narrow screen", async ({
 	page,
 	request,
@@ -35,23 +59,9 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		await expect(page.getByText("CT-2001")).toBeVisible();
 	}
 	await signIn("linh.nguyen@example.test");
-	const dealership_id = "00000000-0000-4000-8000-000000000011";
-	rows = await db
-		.insertInto("vehicles")
-		.values(
-			Array.from({ length: 26 }, (_, i) => ({
-				dealership_id,
-				stock_number: `E2E-${i}`,
-				status: "reserved" as const,
-				stocked_on: "2000-01-01",
-			})),
-		)
-		.returning("id")
-		.execute();
-
 	const dealership = page.getByRole("combobox", { name: "Dealership" });
 	await dealership.press("End");
-	await expect(dealership).toHaveValue(dealership_id);
+	await expect(dealership).toHaveValue(dealershipId);
 	await page.getByRole("searchbox").fill("E2E-");
 	await page.getByLabel(/Aging only/).press("Space");
 	await expect(page.getByText(/Aging · In stock \d+ days/)).toHaveCount(25);
@@ -78,21 +88,9 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 	await signIn("minh.tran@example.test");
 	await expect(dealership.locator("option")).toHaveCount(1);
 	const denied = await page.request.get(
-		`/api/v1/inventory?dealershipId=${dealership_id}`,
+		`/api/v1/inventory?dealershipId=${dealershipId}`,
 	);
 	expect(denied.status()).toBe(403);
-});
-test.afterEach(async () => {
-	if (rows.length) {
-		await db
-			.deleteFrom("vehicles")
-			.where(
-				"id",
-				"in",
-				rows.map((r) => r.id),
-			)
-			.execute();
-	}
 });
 test.afterAll(async () => {
 	await db.destroy();
