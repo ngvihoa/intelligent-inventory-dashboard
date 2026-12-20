@@ -263,3 +263,62 @@ it("opens scoped history from a card and retries a failed read", async () => {
 	await user.click(screen.getByText("Close"));
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
+it("validates, preserves a failed draft and appends attributed history", async () => {
+	const user = userEvent.setup();
+	const prior = {
+		id: "old",
+		managerName: "Minh",
+		createdAt: "2026-01-01T00:00:00Z",
+		status: "proposed",
+		note: "Check price",
+	};
+	const writes: unknown[] = [];
+	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+		if (path.endsWith("dealerships")) return Response.json(memberships);
+		if (path.includes("inventory?")) return Response.json(page);
+		if (!init.method) return Response.json([prior]);
+		writes.push(JSON.parse(String(init.body)));
+		return writes.length === 1
+			? new Response(null, { status: 500 })
+			: Response.json({
+					...prior,
+					id: "new",
+					managerName: "Linh",
+					status: "completed",
+					note: "Checked",
+				});
+	});
+	render(<InventoryDashboard />);
+	await user.click(await screen.findByText("Review actions"));
+	await screen.findByText("Check price");
+	const submit = screen.getByText("Record proposal");
+	await user.click(submit);
+	await screen.findByText("Choose an action status.");
+	await user.selectOptions(screen.getByLabelText("Action status"), "completed");
+	const note = screen.getByLabelText(/Manager note/);
+	await user.type(note, " ");
+	await user.click(submit);
+	await screen.findByText(/Enter a note/);
+	expect(writes).toHaveLength(0);
+	await user.type(note, "Checked");
+	await user.click(submit);
+	await screen.findByText(/Could not save/);
+	expect((note as HTMLTextAreaElement).value).toBe(" Checked");
+	await user.click(submit);
+	await screen.findByText("Proposal recorded.");
+	expect(writes[1]).toEqual({
+		vehicleId: "1",
+		dealershipId: "a",
+		status: "completed",
+		note: "Checked",
+	});
+	expect(screen.getByText("Latest").closest("li")?.textContent).toContain(
+		"Checked",
+	);
+	expect(
+		screen.getByText("Check price").closest("li")?.querySelector("time")
+			?.dateTime,
+	).toBe(prior.createdAt);
+	await user.click(screen.getByText("Close"));
+	await screen.findByText(/Completed .*Linh/);
+});

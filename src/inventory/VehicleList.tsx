@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "../cn";
+import { ActionForm } from "./ActionForm";
 import type { Inventory } from "./InventoryDashboard";
 import { Failure, useRead } from "./Read";
 
@@ -45,7 +46,7 @@ function subscribe(update: () => void) {
 	return () => media?.removeEventListener("change", update);
 }
 type Vehicle = Inventory["vehicles"][number];
-type Action = NonNullable<Vehicle["latestProposedAction"]>;
+export type Action = NonNullable<Vehicle["latestProposedAction"]>;
 function title(v: Vehicle) {
 	return (
 		[v.year, v.make, v.model, v.trim].filter(Boolean).join(" ") || "Vehicle"
@@ -58,6 +59,7 @@ export function VehicleList({
 	vehicles: Vehicle[];
 	dealershipId: string;
 }) {
+	const [updates, update] = useState<Record<string, Action>>({});
 	const [selected, select] = useState<Vehicle>();
 
 	const desktop = useSyncExternalStore(
@@ -85,7 +87,12 @@ export function VehicleList({
 				</button>
 			</>
 		),
-		cells: Object.entries(fields(v)),
+		cells: Object.entries(
+			fields({
+				...v,
+				latestProposedAction: updates[v.id] ?? v.latestProposedAction,
+			}),
+		),
 	}));
 	return (
 		<>
@@ -141,6 +148,9 @@ export function VehicleList({
 				<VehicleDetail
 					vehicle={selected}
 					dealershipId={dealershipId}
+					onSaved={(action) =>
+						update((current) => ({ ...current, [selected.id]: action }))
+					}
 					close={() => select(undefined)}
 				/>
 			)}
@@ -149,13 +159,17 @@ export function VehicleList({
 }
 function VehicleDetail({
 	vehicle,
+	onSaved,
 	dealershipId,
 	close,
 }: {
 	vehicle: Vehicle;
+	onSaved: (action: Action) => void;
 	dealershipId: string;
 	close: () => void;
 }) {
+	const [added, add] = useState<Action[]>([]);
+	const [saving, setSaving] = useState(false);
 	const ref = useRef<HTMLDialogElement>(null);
 	useLayoutEffect(() => {
 		const dialog = ref.current;
@@ -170,7 +184,10 @@ function VehicleDetail({
 	return (
 		<dialog
 			ref={ref}
-			onCancel={close}
+			onCancel={(event) => {
+				if (saving) event.preventDefault();
+				else close();
+			}}
 			aria-labelledby="vehicle-title"
 			className="m-auto max-h-[94dvh] w-[min(42rem,96vw)] max-w-none rounded-xl bg-surface text-sm text-foreground shadow-xl backdrop:bg-foreground/50"
 		>
@@ -184,7 +201,12 @@ function VehicleDetail({
 						{info["Asking price"]}
 					</p>
 				</div>
-				<button type="button" className="page-button" onClick={close}>
+				<button
+					type="button"
+					className="page-button"
+					disabled={saving}
+					onClick={close}
+				>
 					Close
 				</button>
 			</header>
@@ -198,7 +220,18 @@ function VehicleDetail({
 				) : !data ? (
 					<output>Loading action history…</output>
 				) : (
-					<History actions={data} />
+					<>
+						<ActionForm
+							scope={scope}
+							saving={saving}
+							setSaving={setSaving}
+							onSaved={(action) => {
+								add((current) => [action, ...current]);
+								onSaved(action);
+							}}
+						/>
+						<History actions={[...added, ...data]} />
+					</>
 				)}
 			</div>
 		</dialog>
