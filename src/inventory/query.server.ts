@@ -3,6 +3,13 @@ import { z } from "zod";
 import { type Manager, requireDealership } from "./access.server";
 import { businessDate } from "./signals";
 
+export const inventorySearch = z
+	.string()
+	.trim()
+	.min(1)
+	.max(100)
+	.refine((value) => !value.includes("\0"))
+	.optional();
 export interface InventoryQuery {
 	dealershipId: string;
 	search?: string;
@@ -21,6 +28,7 @@ export async function listInventory(
 	now = new Date(),
 ) {
 	const { dealershipId, page = 1, pageSize = 25 } = input;
+	const search = inventorySearch.parse(input.search);
 	z.uuid().optional().parse(input.makeId);
 	z.uuid().optional().parse(input.modelId);
 	const offset = (page - 1) * pageSize;
@@ -122,9 +130,9 @@ export async function listInventory(
 				"photoIds",
 			),
 		);
-	if (input.search)
+	if (search)
 		query = query.where(
-			sql<boolean>`strpos(lower(concat_ws(' ',vehicle.stock_number,make.name,model.name,trim.name)),lower(${input.search})) > 0`,
+			sql<boolean>`strpos(lower(concat_ws(' ',vehicle.stock_number,make.name,model.name,trim.name)),lower(${search})) > 0`,
 		);
 	if (input.status !== undefined)
 		query = query.where("vehicle.status", "=", input.status);

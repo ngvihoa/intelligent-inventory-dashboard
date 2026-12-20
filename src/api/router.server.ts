@@ -5,7 +5,7 @@ import {
 	listDealerships,
 	type Manager,
 } from "../inventory/access.server";
-import { listInventory } from "../inventory/query.server";
+import { inventorySearch, listInventory } from "../inventory/query.server";
 
 const status = z.enum(["in_stock", "reserved", "sold"]);
 const flag = z
@@ -95,13 +95,7 @@ export const router = {
 		.input(
 			z.strictObject({
 				dealershipId: z.uuid(),
-				search: z
-					.string()
-					.trim()
-					.min(1)
-					.max(100)
-					.refine((value) => !value.includes("\0"))
-					.optional(),
+				search: inventorySearch,
 				status: status.optional(),
 				makeId: z.uuid().optional(),
 				modelId: z.uuid().optional(),

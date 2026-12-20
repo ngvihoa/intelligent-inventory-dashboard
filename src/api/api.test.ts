@@ -116,6 +116,23 @@ it("serves the public contract with cookie security, query constraints and respo
 		name: "better-auth.session_token",
 	});
 	const operation = doc.paths["/inventory"].get;
+	expect(operation.parameters).toContainEqual(
+		expect.objectContaining({
+			name: "search",
+			schema: expect.objectContaining({ minLength: 1, maxLength: 100 }),
+		}),
+	);
+	const properties =
+		operation.responses[200].content["application/json"].schema.properties;
+	expect(properties.summary.required).toEqual(
+		expect.arrayContaining(["aging", "total", "missingPhotos"]),
+	);
+	expect(properties.catalog.items.required).toEqual(
+		expect.arrayContaining(["make", "makeId", "model", "modelId"]),
+	);
+	expect(properties.vehicles.items.required).toEqual(
+		expect.arrayContaining(["askingPrice", "year", "mileageKm"]),
+	);
 	for (const parameter of operation.parameters)
 		expect(parameter.allowEmptyValue).toBe(false);
 	expect(operation.parameters).toEqual(

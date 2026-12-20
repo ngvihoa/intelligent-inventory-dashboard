@@ -144,6 +144,8 @@ it("filters sold vehicles before paging while keeping reserved stock active", as
 			{ ...scope, status: "sold" },
 			now,
 		);
+		expect(sold.summary).toEqual({ total: 3, aging: 2, missingPhotos: 1 });
+		expect(sold.catalog).toMatchObject([{ make: "Honda", model: "Civic" }]);
 		expect(sold.vehicles).toMatchObject([
 			{ daysInStock: 91, aging: null, missingPhotos: null },
 		]);
@@ -234,4 +236,16 @@ it("keeps revoked access disabled across seed reruns and refuses unsafe rollback
 			throw Error("Unexpected rollback");
 		}),
 	).rejects.toThrow("Rollback would restore revoked access");
+});
+
+it("normalizes search and rejects invalid terms before database reads", async () => {
+	const scope = { dealershipId: canTho };
+	expect(
+		(await listInventory(manager, { ...scope, search: "  civic  " }, now))
+			.vehicles,
+	).toHaveLength(1);
+	for (const search of [" ", "x".repeat(101), "\0"])
+		await expect(
+			listInventory(manager, { ...scope, search }, now),
+		).rejects.toMatchObject({ name: "ZodError" });
 });
