@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createManagerService, managerService } from "../auth/service.server";
 import * as signals from "../inventory/signals";
 import { recoverFixtures } from "../testFixtures";
-import { api, prefix } from "./http.server";
+import { api, errors, prefix } from "./http.server";
 
 const id = (suffix: number) => `00000000-0000-4000-8000-0000000000${suffix}`;
 const inventory = `/inventory?dealershipId=${id(11)}`;
@@ -362,6 +362,8 @@ async function post(
 		}),
 	});
 	expect(response.status).toBe(status);
+	expect(response.headers.get("cache-control")).toBe("no-store");
+	expect(response.headers.get("x-request-id")).toBeTruthy();
 	return response.json();
 }
 it("denies reads and writes without a session or active membership and hides foreign Vehicles", async () => {
@@ -384,6 +386,44 @@ it("denies reads and writes without a session or active membership and hides for
 		});
 	}
 	expect(await post(decision, linh, 403, "https://foreign.test")).toEqual({
+		error: "forbidden",
+	});
+});
+it("rejects invalid write envelopes and unknown routes", async () => {
+	for (const [path, origin, type, body, status] of [
+		[endpoint, "", "application/json", JSON.stringify(decision), 403],
+		[
+			endpoint,
+			"http://localhost:3000",
+			"text/plain",
+			JSON.stringify(decision),
+			400,
+		],
+		[endpoint, "http://localhost:3000", "", JSON.stringify(decision), 400],
+		[endpoint, "http://localhost:3000", "application/json", "{", 400],
+		[
+			`${endpoint}?extra=1`,
+			"http://localhost:3000",
+			"application/json",
+			JSON.stringify(decision),
+			400,
+		],
+		["/unknown", "http://localhost:3000", "application/json", "{}", 404],
+	] as const) {
+		const headers = new Headers({ cookie: linh });
+		if (origin) headers.set("origin", origin);
+		if (type) headers.set("content-type", type);
+		const response = await api({
+			request: new Request(`http://localhost:3000${prefix}${path}`, {
+				method: "POST",
+				headers,
+				body: new TextEncoder().encode(body),
+			}),
+		});
+		expect(response.status).toBe(status);
+		expect(await response.json()).toEqual({ error: errors[status] });
+	}
+	expect(await post({ ...decision, dealershipId: id(99) }, linh, 403)).toEqual({
 		error: "forbidden",
 	});
 });

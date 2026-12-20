@@ -29,7 +29,6 @@ export async function api({ request }: { request: Request }) {
 		const manager = await managerService().getManager(request.headers);
 		if (!manager) return fail(401);
 		if (request.method === "POST") {
-			if (url.pathname !== `${prefix}/proposed-actions`) return fail(404);
 			if (request.headers.get("origin") !== managerService().origin)
 				return fail(403);
 			if (
