@@ -1,4 +1,4 @@
-import { db, sql } from "@inventory/database";
+import { db, jsonObjectFrom, sql } from "@inventory/database";
 import { z } from "zod";
 import { type Manager, requireDealership } from "./access.server";
 import { businessDate } from "./signals";
@@ -48,6 +48,28 @@ export async function listInventory(
 		.leftJoin("trims as trim", "trim.id", "vehicle.trim_id")
 		.leftJoin("models as model", "model.id", "trim.model_id")
 		.leftJoin("makes as make", "make.id", "model.make_id")
+		.select((eb) =>
+			jsonObjectFrom(
+				eb
+					.selectFrom("proposed_actions as action")
+					.innerJoin("auth_users as actor", "actor.id", "action.manager_id")
+					.whereRef("action.vehicle_id", "=", "vehicle.id")
+					.whereRef("action.dealership_id", "=", "vehicle.dealership_id")
+					.select([
+						"action.id",
+						"action.status",
+						"action.note",
+						"action.manager_id as managerId",
+						"actor.name as managerName",
+						sql<string>`to_char(action.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as(
+							"createdAt",
+						),
+					])
+					.orderBy("action.created_at", "desc")
+					.orderBy("action.id", "desc")
+					.limit(1),
+			).as("latestProposedAction"),
+		)
 		.select([
 			"vehicle.id",
 			"vehicle.stock_number as stockNumber",

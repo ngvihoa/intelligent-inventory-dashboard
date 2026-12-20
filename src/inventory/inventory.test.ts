@@ -165,3 +165,48 @@ it.each([
 		listInventory(manager, { dealershipId: canTho, ...invalid }, now),
 	).rejects.toMatchObject({ name: "ZodError" });
 });
+
+it("selects one attributed proposal per vehicle, breaking timestamp ties by ID", async () => {
+	const input = { dealershipId: district7 };
+	const vehicle = (await listInventory(both, input, now)).vehicles[0];
+	const action = {
+		vehicle_id: vehicle.id,
+		dealership_id: district7,
+		manager_id: both.id,
+		status: "proposed" as const,
+		created_at: now,
+	};
+	for (const invalid of [{ manager_id: manager.id }, { dealership_id: canTho }])
+		await expect(
+			db
+				.insertInto("proposed_actions")
+				.values({ ...action, ...invalid })
+				.execute(),
+		).rejects.toMatchObject({ code: "23503" });
+	const ids = [id(91), id(92), id(93)];
+	await db
+		.insertInto("proposed_actions")
+		.values([
+			{ ...action, id: ids[0] },
+			{ ...action, id: ids[1], note: "Review photos" },
+			{ ...action, id: ids[2], created_at: new Date(0) },
+		])
+		.execute();
+	try {
+		expect((await listInventory(both, input, now)).vehicles).toMatchObject([
+			{
+				latestProposedAction: {
+					id: ids[1],
+					managerId: both.id,
+					managerName: expect.any(String),
+					status: "proposed",
+					note: "Review photos",
+					createdAt: now.toISOString(),
+				},
+			},
+			{ latestProposedAction: null },
+		]);
+	} finally {
+		await db.deleteFrom("proposed_actions").where("id", "in", ids).execute();
+	}
+});

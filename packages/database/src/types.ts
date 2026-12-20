@@ -111,6 +111,15 @@ export interface VehiclePhotosTable {
 }
 
 export interface Database {
+	proposed_actions: {
+		id: Generated<string>;
+		vehicle_id: string;
+		dealership_id: string;
+		manager_id: string;
+		status: "proposed" | "in_progress" | "completed" | "dismissed";
+		note: string | null;
+		created_at: Timestamp;
+	};
 	auth_users: AuthUsersTable;
 	otp_sends: {
 		email_hash: string;

@@ -33,3 +33,4 @@ export async function reserveOtpSend(
 	return result.rows.length === 1;
 }
 export { sql };
+export { jsonObjectFrom } from "kysely/helpers/postgres";

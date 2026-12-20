@@ -7,11 +7,14 @@ import * as contacts from "./migrations/004_contacts";
 import * as stock from "./migrations/005_stock";
 import * as ownership from "./migrations/006_ownership";
 
+import * as actions from "./migrations/007_proposed_actions";
+
 const migrator = new Migrator({
 	db,
 	provider: {
 		async getMigrations() {
 			return {
+				"007_proposed_actions": actions,
 				"006_ownership": ownership,
 				"005_stock": stock,
 				"004_contacts": contacts,
