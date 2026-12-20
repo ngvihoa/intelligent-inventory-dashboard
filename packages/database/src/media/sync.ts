@@ -47,19 +47,18 @@ export async function syncPhotos(
 	stale: Set<string>,
 ) {
 	// Detached rows were seed-owned. Any remaining reference to a planned key is unrelated.
-	const keys = photoPlan(rows).flatMap((p) => [
-		p.object_key,
-		thumbnail(p.object_key),
-	]);
+	const plan = photoPlan(rows);
+	const ids = plan.map((p) => photoId(p.vehicle_id, p.sort_order));
+	const keys = plan.flatMap((p) => [p.object_key, thumbnail(p.object_key)]);
 	if (
 		keys.length &&
 		(await trx
 			.selectFrom("vehicle_photos")
 			.select("id")
-			.where("object_key", "in", keys)
+			.where((eb) => eb.or([eb("object_key", "in", keys), eb("id", "in", ids)]))
 			.executeTakeFirst())
 	)
-		throw Error("Demo photo key belongs to another record");
+		throw Error("Demo photo ID or key belongs to another record");
 	const photos = await publish(storage, rows);
 	for (const p of photos) stale.delete(p.object_key);
 	for (let i = 0; i < photos.length; i += 500) {
@@ -89,8 +88,15 @@ export async function cleanPhotos(
 		.execute();
 	for (const row of used)
 		keys.delete(row.object_key.replace("-thumb.webp", ".webp"));
-	for (const key of keys) {
-		await storage.remove(thumbnail(key));
-		await storage.remove(key);
+	const pending = [...keys];
+	for (let i = 0; i < pending.length; i += 12) {
+		const results = await Promise.allSettled(
+			pending.slice(i, i + 12).map(async (key) => {
+				await storage.remove(thumbnail(key));
+				await storage.remove(key);
+			}),
+		);
+		for (const result of results)
+			if (result.status === "rejected") throw result.reason;
 	}
 }

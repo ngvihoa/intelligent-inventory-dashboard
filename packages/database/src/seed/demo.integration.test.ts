@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -9,7 +10,8 @@ import {
 } from "../../../../src/inventory/photos.server";
 import { listInventory } from "../../../../src/inventory/query.server";
 import { db } from "../index";
-import { localStorage } from "../media/storage";
+import { storageFromEnv } from "../media/r2";
+import { localStorage, thumbnail } from "../media/storage";
 import { id, provision } from "./access";
 import { seedDemo } from "./demo";
 import { localUrl, writeSeed } from "./writer";
@@ -168,6 +170,14 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 	} finally {
 		await db.deleteFrom("vehicle_photos").where("id", "=", photo.id).execute();
 	}
+	const store = localStorage(join(tmpdir(), "keyloop-demo-test"));
+	const stale = await db
+		.selectFrom("vehicle_photos")
+		.select("object_key")
+		.where("vehicle_id", ">", first[2].id)
+		.executeTakeFirstOrThrow();
+	const unrelated = `makes/test-${randomUUID()}.webp`;
+	await store.put(unrelated, Buffer.from("keep"));
 	const other = await db
 		.insertInto("vehicles")
 		.values({
@@ -181,6 +191,9 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 	try {
 		await seedDemo(target, { ...options, size: 2 }, true);
 		expect(await snapshot()).toHaveLength(2);
+		for (const key of [stale.object_key, thumbnail(stale.object_key)])
+			await expect(store.view(key)).rejects.toMatchObject({ code: "ENOENT" });
+		expect(await store.view(unrelated)).toEqual({ bytes: Buffer.from("keep") });
 		expect(
 			await db
 				.selectFrom("vehicles")
@@ -191,6 +204,7 @@ it("repeats identical stock, scopes pages and protects referenced stock during r
 		await seedDemo(target, options, true);
 		expect(await snapshot()).toEqual(first);
 	} finally {
+		await store.remove(unrelated);
 		await db.deleteFrom("vehicles").where("id", "=", other.id).execute();
 	}
 }, 90000);
@@ -264,15 +278,30 @@ it("rolls back failed photo pairs and recovers on retry", async () => {
 	).toHaveLength(27);
 	await seedDemo(target, options, true);
 }, 60000);
-it("authorizes both photo sizes from a real session before accessing storage", async () => {
+it("authorizes both photo sizes from a real session before accessing storage", async ({
+	onTestFinished,
+}) => {
 	await seedDemo(target, options, true);
 	const email = "minh.tran@example.test";
+	const clearQuota = () =>
+		db
+			.deleteFrom("otp_sends")
+			.where(
+				"email_hash",
+				"=",
+				createHash("sha256").update(email).digest("hex"),
+			)
+			.execute();
+	await clearQuota();
+	onTestFinished(async () => {
+		await clearQuota();
+	});
 	let code = "";
 	const auth = createManagerService(async (_, otp) => {
 		code = otp;
 	});
 	const headers = new Headers({ origin: auth.origin });
-	await auth.send(email, headers);
+	expect(await auth.send(email, headers)).toBe(true);
 	const response = await auth.verify(email, code, headers);
 	const cookie = response.headers.get("set-cookie")?.split(";")[0];
 	if (!cookie) throw Error("Missing session");
@@ -309,6 +338,16 @@ it("authorizes both photo sizes from a real session before accessing storage", a
 			readVehiclePhoto(headers, { ...input, photoId: "../x" }, store),
 		).rejects.toThrow();
 		expect(view).not.toHaveBeenCalled();
+		const remote = storageFromEnv({
+			MEDIA_STORAGE: "r2",
+			R2_ACCOUNT_ID: "a".repeat(32),
+			R2_ACCESS_KEY_ID: "test",
+			R2_SECRET_ACCESS_KEY: "test-only",
+		});
+		const signed = await readVehiclePhoto(headers, input, remote);
+		expect(
+			"url" in signed && new URL(signed.url).pathname.endsWith("-thumb.webp"),
+		).toBe(true);
 		for (const variant of ["thumbnail", "full"] as const) {
 			const result = await readVehiclePhoto(
 				headers,
@@ -324,18 +363,28 @@ it("authorizes both photo sizes from a real session before accessing storage", a
 		await auth.logout(headers);
 	}
 }, 45000);
-it("rejects an unrelated photo key before writing either variant", async () => {
+it.each([
+	"id",
+	"key",
+])("rejects an unrelated photo %s before writing either variant", async (collision) => {
 	await seedDemo(target, options, true);
 	const original = await db
 		.selectFrom("vehicle_photos")
 		.select(["id", "object_key", "vehicle_id"])
 		.executeTakeFirstOrThrow();
+	if (collision === "id")
+		await db
+			.deleteFrom("vehicle_photos")
+			.where("id", "=", original.id)
+			.execute();
 	const extra = await db
 		.insertInto("vehicle_photos")
 		.values({
 			vehicle_id: original.vehicle_id,
 			sort_order: 8,
-			object_key: original.object_key.replace(".webp", "-thumb.webp"),
+			...(collision === "id"
+				? { id: original.id, object_key: "external/fixture.webp" }
+				: { object_key: original.object_key.replace(".webp", "-thumb.webp") }),
 		})
 		.returning("id")
 		.executeTakeFirstOrThrow();
