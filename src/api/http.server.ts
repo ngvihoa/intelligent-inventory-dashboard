@@ -24,10 +24,24 @@ export async function api({ request }: { request: Request }) {
 		Response.json({ error: errors[status] }, { status, headers });
 	try {
 		const url = new URL(request.url);
-		if (url.pathname === `${prefix}/openapi.json`)
+		if (request.method === "GET" && url.pathname === `${prefix}/openapi.json`)
 			return Response.json(await document(prefix, errors), { headers });
 		const manager = await managerService().getManager(request.headers);
 		if (!manager) return fail(401);
+		if (request.method === "POST") {
+			if (url.pathname !== `${prefix}/proposed-actions`) return fail(404);
+			if (request.headers.get("origin") !== managerService().origin)
+				return fail(403);
+			if (
+				url.search ||
+				request.headers
+					.get("content-type")
+					?.split(";")[0]
+					.trim()
+					.toLowerCase() !== "application/json"
+			)
+				return fail(400);
+		}
 		const { response } = await handler.handle(request, {
 			prefix,
 			context: { manager, params: url.searchParams },

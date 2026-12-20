@@ -10,7 +10,7 @@ it("accepts independent decisions and trims optional notes", () => {
 	for (const status of ["proposed", "in_progress", "completed", "dismissed"])
 		expect(proposal.parse({ ...input, status }).status).toBe(status);
 	expect(
-		proposal.parse({ ...input, note: " " + "x".repeat(1000) + " " }).note,
+		proposal.parse({ ...input, note: ` ${"x".repeat(1000)} ` }).note,
 	).toHaveLength(1000);
 });
 it.each([

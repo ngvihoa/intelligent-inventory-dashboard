@@ -11,7 +11,7 @@ export async function document(prefix: string, errors: Record<number, string>) {
 			title: "Inventory API",
 			version: "1.0.0",
 			description:
-				"Sign in with email OTP at /api/auth. Send the session cookie on each read. Supply each documented query parameter at most once. Invalid input returns 400, missing or expired sessions 401, unknown routes 404 (not_found) and internal errors 500. Read-only operations have no write conflicts (409).",
+				"Sign in with email OTP at /api/auth. Send the session cookie on each request. Supply each documented query parameter at most once. Invalid input returns 400, missing or expired sessions 401, unknown routes 404 (not_found) and internal errors 500. Replays create separate decisions without a 409 conflict.",
 		},
 		servers: [{ url: prefix }],
 		security: [{ managerSession: [] }],
@@ -36,21 +36,25 @@ export async function document(prefix: string, errors: Record<number, string>) {
 	});
 
 	const descriptions: Record<string, string> = {
-		400: "Invalid or repeated query parameter",
+		400: "Invalid input or repeated query parameter",
 		401: "Missing, invalid or expired Manager session",
-		403: "Unknown or unassigned Dealership",
+		403: "Unknown or unassigned Dealership or invalid write origin",
+		404: "Vehicle outside requested Dealership or missing",
 		500: "Internal server error",
 	};
 	for (const path of Object.values(doc.paths ?? {})) {
-		const operation = path?.get;
-		if (!operation) continue;
-		for (const parameter of operation.parameters ?? []) {
-			if ("in" in parameter && parameter.in === "query")
-				parameter.allowEmptyValue = false;
-		}
-		for (const [code, response] of Object.entries(operation.responses ?? {})) {
-			if (response && "description" in response && descriptions[code])
-				response.description = descriptions[code];
+		for (const operation of [path?.get, path?.post]) {
+			if (!operation) continue;
+			for (const parameter of operation.parameters ?? []) {
+				if ("in" in parameter && parameter.in === "query")
+					parameter.allowEmptyValue = false;
+			}
+			for (const [code, response] of Object.entries(
+				operation.responses ?? {},
+			)) {
+				if (response && "description" in response && descriptions[code])
+					response.description = descriptions[code];
+			}
 		}
 	}
 	return doc;

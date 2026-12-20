@@ -247,6 +247,12 @@ it("revokes the last membership for an existing session while retaining history"
 			}),
 		).rejects.toMatchObject({ code: "23503" });
 		await membership.set({ revoked_at: new Date() }).execute();
+		const revoked = { dealershipId, vehicleId: vehicle.id };
+		await get(actions(revoked), minh, 403);
+		await post({ ...revoked, status: "completed" }, minh, 403);
+		expect(await get(actions(revoked), linh)).toMatchObject([
+			{ id: action.id },
+		]);
 		expect(await get("/dealerships", minh)).toEqual([]);
 		expect(await get(path, minh, 403)).toEqual({ error: "forbidden" });
 		expect(await get(path, linh)).toMatchObject({
@@ -334,4 +340,160 @@ it("searches literal text across stock and catalog while retaining dealership to
 	for (const search of ["CT-2001", "%25", "_"])
 		expect((await get(`${inventory}&search=${search}`)).vehicles).toEqual([]);
 	expect((await get(`${inventory}&search=q7-1001`)).vehicles).toHaveLength(1);
+});
+
+const endpoint = "/proposed-actions";
+const target = { dealershipId: id(11), vehicleId: id(88) };
+const decision = { ...target, status: "proposed", note: " Check photos " };
+function actions(input = target) {
+	return [endpoint, new URLSearchParams(input)].join("?");
+}
+async function post(
+	body: unknown,
+	cookie = linh,
+	status = 200,
+	origin = "http://localhost:3000",
+) {
+	const response = await api({
+		request: new Request(`http://localhost:3000${prefix}${endpoint}`, {
+			method: "POST",
+			headers: { cookie, origin, "content-type": "application/json" },
+			body: JSON.stringify(body),
+		}),
+	});
+	expect(response.status).toBe(status);
+	return response.json();
+}
+it("denies reads and writes without a session or active membership and hides foreign Vehicles", async () => {
+	for (const [cookie, status, error] of [
+		["", 401, "unauthorized"],
+		[minh, 403, "forbidden"],
+		[linh, 404, "not_found"],
+	] as const) {
+		const input = {
+			...target,
+			vehicleId: (await get(`/inventory?dealershipId=${id(12)}`)).vehicles[0]
+				.id,
+		};
+		expect(await get(actions(input), cookie, status)).toEqual({ error });
+		expect(await post({ ...decision, ...input }, cookie, status)).toEqual({
+			error,
+		});
+	}
+	expect(await post(decision, linh, 403, "https://foreign.test")).toEqual({
+		error: "forbidden",
+	});
+});
+it("validates scope, note, status and server-owned fields", async () => {
+	for (const invalid of [
+		{ status: "sold" },
+		{ vehicleId: "bad" },
+		{ note: " " },
+		{ note: "x".repeat(1001) },
+		{ note: "\0" },
+		{ managerId: id(22) },
+		{ createdAt: new Date() },
+		{ askingPrice: 0 },
+	]) {
+		expect(await post({ ...decision, ...invalid }, linh, 400)).toEqual({
+			error: "invalid_input",
+		});
+	}
+	expect(await get(`${actions()}&vehicleId=${id(88)}`, linh, 400)).toEqual({
+		error: "invalid_input",
+	});
+	const contract = (await get("/openapi.json", "")).paths[endpoint];
+	for (const operation of [contract.get, contract.post])
+		expect(Object.keys(operation.responses)).toEqual([
+			"200",
+			"400",
+			"401",
+			"403",
+			"404",
+			"500",
+		]);
+	expect(
+		contract.post.requestBody.content["application/json"].schema.required,
+	).toContain("status");
+});
+it("appends every replay, retains attribution after reconnect and preserves all Vehicle fields", async () => {
+	await db
+		.insertInto("vehicles")
+		.values({
+			id: target.vehicleId,
+			dealership_id: target.dealershipId,
+			stock_number: "API-88",
+			stocked_on: "2000-01-01",
+			status: "reserved",
+			asking_price: "9000",
+		})
+		.execute();
+	try {
+		const vehicle = db
+			.selectFrom("vehicles")
+			.selectAll()
+			.where("id", "=", target.vehicleId);
+		const before = await vehicle.executeTakeFirstOrThrow();
+		expect(await get(actions())).toEqual([]);
+		await db
+			.insertInto("proposed_actions")
+			.values(
+				[91, 92].map((n) => ({
+					id: id(n),
+					manager_id: id(21),
+					dealership_id: target.dealershipId,
+					vehicle_id: target.vehicleId,
+					status: "proposed" as const,
+					created_at: new Date(0),
+				})),
+			)
+			.execute();
+		const ties = await get(actions());
+		expect(ties).toMatchObject([{ id: id(92) }, { id: id(91) }]);
+		const first = await post(decision);
+		expect(first).toMatchObject({
+			managerId: id(21),
+			managerName: expect.any(String),
+			status: "proposed",
+			note: "Check photos",
+			createdAt: expect.any(String),
+		});
+		const replay = await post(decision);
+		expect(replay.id).not.toBe(first.id);
+		const latest = await post({ ...target, status: "completed" });
+		expect(latest.note).toBeNull();
+		const expected = [latest, replay, first, ...ties];
+		expect(await get(actions())).toEqual(expected);
+		expect(
+			(await get(`${inventory}&search=API-88`)).vehicles[0]
+				.latestProposedAction,
+		).toEqual(latest);
+		expect(await vehicle.executeTakeFirstOrThrow()).toEqual(before);
+		vi.resetModules();
+		const writer = await import("@inventory/database");
+		let committed;
+		try {
+			const { appendAction } = await import("../actions/history.server");
+			committed = await appendAction(
+				{ id: id(21) },
+				{ ...target, status: "dismissed" },
+			);
+		} finally {
+			await writer.db.destroy();
+		}
+		vi.resetModules();
+		const fresh = await import("@inventory/database");
+		try {
+			expect(fresh.db).not.toBe(writer.db);
+			const { listActions } = await import("../actions/history.server");
+			expect(await listActions({ id: id(21) }, target)).toEqual([
+				committed,
+				...expected,
+			]);
+		} finally {
+			await fresh.db.destroy();
+		}
+	} finally {
+		await recoverFixtures();
+	}
 });
