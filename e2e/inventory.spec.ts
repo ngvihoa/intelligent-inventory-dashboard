@@ -10,22 +10,13 @@ const fixtures = browserVehicleIds.map((id, i) => ({
 	status: "reserved" as const,
 	stocked_on: "2000-01-01",
 }));
-async function removeFixtures() {
-	await db
-		.deleteFrom("vehicles")
-		.where("dealership_id", "=", dealershipId)
-		.where(
-			"id",
-			"in",
-			fixtures.map((row) => row.id),
-		)
-		.execute();
-}
 test.beforeEach(async () => {
 	await recoverFixtures({ resetAuth: true });
 	await db.insertInto("vehicles").values(fixtures).execute();
 });
-test.afterEach(removeFixtures);
+test.afterEach(async () => {
+	await recoverFixtures();
+});
 test("review assigned inventory on desktop and by keyboard on a narrow screen", async ({
 	page,
 	request,
@@ -59,6 +50,15 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		await expect(page.getByText("CT-2001")).toBeVisible();
 	}
 	await signIn("linh.nguyen@example.test");
+	const scope = { dealershipId, vehicleId: fixtures[0].id };
+	const endpoint = "/api/v1/proposed-actions";
+	const saved = await page.request.post(endpoint, {
+		headers: { origin: new URL(page.url()).origin },
+		data: { ...scope, status: "proposed", note: "Review photos" },
+	});
+	expect(saved.status()).toBe(200);
+	const history = await page.request.get(endpoint, { params: scope });
+	expect(await history.json()).toEqual([await saved.json()]);
 	const dealership = page.getByRole("combobox", { name: "Dealership" });
 	await dealership.press("End");
 	await expect(dealership).toHaveValue(dealershipId);
