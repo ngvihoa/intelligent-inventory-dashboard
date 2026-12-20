@@ -11,11 +11,14 @@ import * as actions from "./migrations/007_proposed_actions";
 
 import * as revocation from "./migrations/008_revoke_membership";
 
+import * as immutable from "./migrations/009_append_only";
+
 const migrator = new Migrator({
 	db,
 	provider: {
 		async getMigrations() {
 			return {
+				"009_append_only": immutable,
 				"008_revoke_membership": revocation,
 				"007_proposed_actions": actions,
 				"006_ownership": ownership,

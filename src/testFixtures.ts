@@ -23,15 +23,22 @@ export async function recoverFixtures({ resetAuth = false } = {}) {
 			await sql`truncate auth_sessions, auth_verifications, otp_sends`.execute(
 				trx,
 			);
+		// ALTER holds the table lock until commit. Rollback also restores the trigger.
+		await sql`alter table proposed_actions disable trigger immutable_actions`.execute(
+			trx,
+		);
 		await trx
 			.deleteFrom("proposed_actions")
 			.where((eb) =>
 				eb.or([
 					eb("id", "in", [89, 90, 91, 92, 93].map(id)),
-					eb("vehicle_id", "=", id(88)),
+					eb("vehicle_id", "in", [id(88), ...browserVehicleIds]),
 				]),
 			)
 			.execute();
+		await sql`alter table proposed_actions enable trigger immutable_actions`.execute(
+			trx,
+		);
 		await trx
 			.deleteFrom("vehicles")
 			.where("id", "in", [id(81), id(82), id(88), ...browserVehicleIds])

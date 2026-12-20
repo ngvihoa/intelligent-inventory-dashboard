@@ -215,11 +215,7 @@ it("returns the latest proposal and aging reason only within the authorized inve
 		});
 		expect(await get(inventory, minh, 403)).toEqual({ error: "forbidden" });
 	} finally {
-		await db
-			.deleteFrom("proposed_actions")
-			.where("vehicle_id", "=", vehicleId)
-			.execute();
-		await db.deleteFrom("vehicles").where("id", "=", vehicleId).execute();
+		await recoverFixtures();
 	}
 });
 
@@ -266,10 +262,7 @@ it("revokes the last membership for an existing session while retaining history"
 		).rejects.toMatchObject({ code: "23503" });
 	} finally {
 		await membership.set({ revoked_at: null }).execute();
-		await db
-			.deleteFrom("proposed_actions")
-			.where("id", "in", [id(89), id(90)])
-			.execute();
+		await recoverFixtures();
 	}
 });
 
