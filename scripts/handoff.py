@@ -17,10 +17,10 @@ spec = read("docs/spec.md").split("## Main workflows")[1].split("## Challenge")[
 pages = [
     ("Local setup", intro.split("## Fresh clone")[1]),
     ("Manager walkthrough", "## Main workflows" + spec + "## Seven-minute demo" + demo),
-    ("Architecture", "## Trade-offs" + design.split("## API")[0] + architecture.split("\n", 1)[1] + "## Diagnosis" + tests.split("## Diagnosis")[1]),
+    ("Architecture", "## Trade-offs" + design.split("## API")[0] + architecture.split("\n", 1)[1].replace("(demo-seed.md)", "(docs/demo-seed.md)") + "## Diagnosis" + tests.split("## Diagnosis")[1]),
     ("HTTP reference", read("docs/api.md").split("\n", 1)[1]),
     ("Verification", "## Browser setup" + design.split("## Verification")[1] + "## Regression order" + tests.split("## Diagnosis")[0]),
-    ("Isolated walkthrough", "## Fresh clone" + walk + "## Demo accounts" + intro.split("### Demo accounts")[1]),
+    ("Isolated walkthrough", "## Fresh clone" + walk + "## Demo accounts" + intro.split("### Demo accounts")[1].split("`pnpm db:setup`")[0]),
 ]
 pdf = Canvas(str(root / "docs/handoff.pdf"), pagesize=A4, invariant=True)
 pdf.setTitle("Inventory Action Dashboard | Engineering handoff")
@@ -37,12 +37,14 @@ for number, (title, body) in enumerate(pages, 1):
     code = False
     for line in body.splitlines():
         if line.startswith("```"):
+            if code:
+                y -= 8
             code = not code
             continue
         if not line:
             continue
         heading = line.startswith("#")
-        line = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", line.lstrip("# "))
+        line = re.sub(r"\[([^]]+)\]\(([^)]+)\)", r"\1 (\2)", line.lstrip("# "))
         line = escape(line.replace("**", "").replace("`", ""))
         size = 14 if heading else 9 if code else 10.2
         style = ParagraphStyle("line", fontName="Helvetica-Bold" if heading else "Courier" if code else "Helvetica",
