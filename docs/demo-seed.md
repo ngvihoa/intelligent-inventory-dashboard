@@ -67,21 +67,4 @@ The seed verifies writes before committing photo metadata. A retry with identica
 
 ## Automated verification
 
-Create each dedicated test database once. Skip createdb for databases already present. Use a separate terminal from the app.
-
-```powershell
-docker compose exec -T postgres createdb -U inventory inventory_demo_test
-$env:DATABASE_URL = 'postgres://inventory:inventory@127.0.0.1:55432/inventory_demo_test'
-pnpm db:migrate
-pnpm test:seed
-
-docker compose exec -T postgres createdb -U inventory inventory_test
-$env:DATABASE_URL = 'postgres://inventory:inventory@127.0.0.1:55432/inventory_test'
-pnpm db:setup
-pnpm test:inventory
-pnpm test:auth
-pnpm typecheck
-pnpm check
-```
-
-The seed suite replaces its own demo stock in inventory_demo_test. The fixture profile can also be run explicitly with `pnpm db:seed test` against inventory_test. The auth suite requires local Mailpit.
+Run [the isolated regression](../README.md#verification). The seed suite replaces demo stock only in `inventory_demo_test`.

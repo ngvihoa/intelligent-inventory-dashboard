@@ -27,7 +27,7 @@ async function issue() {
 beforeEach(async () => {
 	if (
 		process.env.DATABASE_URL !==
-		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
+		"postgres://inventory:inventory@127.0.0.1:55433/inventory_test"
 	)
 		throw Error("Use local inventory_test only");
 	await authPool.query("truncate auth_sessions, auth_verifications, otp_sends");
@@ -38,7 +38,7 @@ afterAll(async () => {
 });
 
 it("delivers through Mailpit and creates only one session for concurrent submissions", async () => {
-	const mailbox = "http://127.0.0.1:8025/api/v1";
+	const mailbox = "http://127.0.0.1:8026/api/v1";
 	const memberships = async () =>
 		(
 			await authPool.query(

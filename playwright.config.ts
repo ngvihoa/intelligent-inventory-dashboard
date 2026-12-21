@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3195";
 if (
 	process.env.DATABASE_URL !==
-	"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
+	"postgres://inventory:inventory@127.0.0.1:55433/inventory_test"
 )
 	throw Error("Use local inventory_test only");
 export default defineConfig({
@@ -18,7 +18,7 @@ export default defineConfig({
 			PORT: "3195",
 			BETTER_AUTH_URL: baseURL,
 			SMTP_HOST: "127.0.0.1",
-			SMTP_PORT: "1025",
+			SMTP_PORT: "1026",
 		},
 	},
 });

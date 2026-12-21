@@ -26,7 +26,7 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 	request,
 }) => {
 	async function signIn(email: string) {
-		const mailpit = "http://127.0.0.1:8025/api/v1";
+		const mailpit = "http://127.0.0.1:8026/api/v1";
 		async function latest(): Promise<string | undefined> {
 			const inbox = await (
 				await request.get(`${mailpit}/search?query=to:${email}`)

@@ -10,7 +10,7 @@ export const browserVehicleIds = Array.from(
 export async function recoverFixtures({ resetAuth = false } = {}) {
 	if (
 		process.env.DATABASE_URL !==
-		"postgres://inventory:inventory@127.0.0.1:55432/inventory_test"
+		"postgres://inventory:inventory@127.0.0.1:55433/inventory_test"
 	)
 		throw Error("Use local inventory_test only");
 	await db.transaction().execute(async (trx) => {

@@ -1,11 +1,11 @@
 import { parseArgs } from "node:util";
 import { db } from "./index";
 import { writeFixtures } from "./seed/fixtures";
-import { localUrl, writeSeed } from "./seed/writer";
+import { testUrl, writeSeed } from "./seed/writer";
 
 try {
 	const [
-		profile = process.env.DATABASE_URL === `${localUrl}inventory_test`
+		profile = process.env.DATABASE_URL === `${testUrl}inventory_test`
 			? "test"
 			: "local",
 		...args

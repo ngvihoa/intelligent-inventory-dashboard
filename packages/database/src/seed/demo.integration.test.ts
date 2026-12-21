@@ -14,10 +14,10 @@ import { storageFromEnv } from "../media/r2";
 import { localStorage, thumbnail } from "../media/storage";
 import { id, provision } from "./access";
 import { seedDemo } from "./demo";
-import { localUrl, writeSeed } from "./writer";
+import { testUrl, writeSeed } from "./writer";
 
 beforeAll(() => {
-	if (process.env.DATABASE_URL !== `${localUrl}inventory_demo_test`)
+	if (process.env.DATABASE_URL !== `${testUrl}inventory_demo_test`)
 		throw Error("Use inventory_demo_test only");
 });
 afterAll(() => db.destroy());

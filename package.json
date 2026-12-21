@@ -24,6 +24,7 @@
     "db:setup": "pnpm --filter @inventory/database db:setup",
     "test:actions": "vitest run --config vitest.config.ts src/actions",
     "test:api": "vitest run --config vitest.config.ts src/api",
+    "verify": "node scripts/verify.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {
