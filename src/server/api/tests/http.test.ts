@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { managerService } from "../../auth/service.server";
-import * as signals from "../../inventory/signals";
-import { api, prefix } from "../http.server";
+import { managerService } from "../../../auth/service.server";
+import * as signals from "../../../inventory/signals";
+import { api, prefix } from "../handler.server";
 import { get, inventory, linh, setupApiSessions } from "./helpers";
 
 setupApiSessions();

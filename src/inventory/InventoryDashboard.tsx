@@ -8,7 +8,7 @@ import {
 	Search,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { router } from "../api/router.server";
+import type { router } from "../server/api/router.server";
 import { Failure, useRead } from "./Read";
 import { VehicleList } from "./VehicleList";
 

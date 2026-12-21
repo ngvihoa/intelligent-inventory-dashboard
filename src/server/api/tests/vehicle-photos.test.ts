@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { api } from "../http.server";
+import { api } from "../handler.server";
 import { get, id, inventory, linh, minh, setupApiSessions } from "./helpers";
 
 setupApiSessions();

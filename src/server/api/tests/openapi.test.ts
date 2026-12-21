@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { api, prefix } from "../http.server";
+import { api, prefix } from "../handler.server";
 import { endpoint, get } from "./helpers";
 
 it("serves the public contract with cookie security, query constraints and response bodies", async () => {

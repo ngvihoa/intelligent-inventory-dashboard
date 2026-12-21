@@ -1,6 +1,6 @@
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { router } from "./router.server";
+import { router } from "../api/router.server";
 
 const generator = new OpenAPIGenerator({
 	schemaConverters: [new ZodToJsonSchemaConverter()],

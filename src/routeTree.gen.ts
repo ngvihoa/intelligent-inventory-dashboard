@@ -10,10 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiAuthRouteImport } from './routes/api.auth'
-import { Route as ApiHealthRouteImport } from './routes/api.health'
-import { Route as ApiReadyRouteImport } from './routes/api.ready'
-import { Route as ApiV1SplatRouteImport } from './routes/api.v1.$'
+import { Route as ApiAuthRouteImport } from './routes/api/auth'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiReadyRouteImport } from './routes/api/ready'
+import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',

@@ -1,6 +1,6 @@
 import { db } from "@inventory/database";
 import { expect, it } from "vitest";
-import { recoverFixtures } from "../../testFixtures";
+import { recoverFixtures } from "../../../testFixtures";
 import { get, id, inventory, linh, minh, setupApiSessions } from "./helpers";
 
 setupApiSessions();

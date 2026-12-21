@@ -1,7 +1,8 @@
 import { db } from "@inventory/database";
 import { expect, it } from "vitest";
-import { recoverFixtures } from "../../testFixtures";
-import { api, errors, prefix } from "../http.server";
+import { recoverFixtures } from "../../../testFixtures";
+import { errors } from "../../middleware/error-handler.server";
+import { api, prefix } from "../handler.server";
 import {
 	actions,
 	decision,

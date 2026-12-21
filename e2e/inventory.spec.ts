@@ -56,6 +56,14 @@ async function selectDistrict7(page: Page) {
 test("browse documented endpoints and protected photos, then switch Managers", async ({
 	page,
 }) => {
+	for (const [path, expected] of [
+		["/api/health", { status: "ok" }],
+		["/api/ready", { status: "ready", database: "ok" }],
+	] as const) {
+		const response = await page.request.get(path);
+		expect(response.status()).toBe(200);
+		expect(await response.json()).toEqual(expected);
+	}
 	await page.goto("/api/v1/docs");
 	await expect(page.locator(".opblock")).toHaveCount(5);
 	await signIn(page);

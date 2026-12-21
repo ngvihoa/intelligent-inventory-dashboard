@@ -1,8 +1,8 @@
 import { db } from "@inventory/database";
 import { afterAll, beforeAll, expect } from "vitest";
-import { createManagerService } from "../../auth/service.server";
-import { recoverFixtures } from "../../testFixtures";
-import { api, prefix } from "../http.server";
+import { createManagerService } from "../../../auth/service.server";
+import { recoverFixtures } from "../../../testFixtures";
+import { api, prefix } from "../handler.server";
 
 export const id = (suffix: number) =>
 	`00000000-0000-4000-8000-0000000000${suffix}`;

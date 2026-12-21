@@ -1,6 +1,6 @@
 # Testing strategy
 
-Run `pnpm verify` for the isolated Compose regression. The API suites in `src/api/tests` share a PostgreSQL database and reset sessions between files, so Vitest runs files sequentially. Each Playwright journey signs in independently through Mailpit.
+Run `pnpm verify` for the isolated Compose regression. The API suites in `src/server/api/tests` share a PostgreSQL database and reset sessions between files, so Vitest runs files sequentially. Each Playwright journey signs in independently through Mailpit.
 
 ## Test levels and ownership
 
@@ -31,6 +31,9 @@ Run `pnpm verify` for the isolated Compose regression. The API suites in `src/ap
 - Keep access checks in application/domain-facing services; handlers should map validated transport input to those services rather than reimplement policy.
 
 ### Persistence and API
+
+- Follow an HTTP request from TanStack registration in `src/routes/api/` to handlers in `src/server/api/`. The v1 handler delegates JSON operations to the oRPC router, image responses to `vehicle-photos.server.ts`, and OpenAPI and Swagger to `src/server/docs/`. Shared request checks and errors live in `src/server/middleware/`.
+- Exercise the handler directly in integration tests. Use Playwright against the built server to catch broken route registration, including health and readiness probes.
 
 - Run migrations and integration tests against the dedicated PostgreSQL Compose test database. Reset test data deterministically and keep it isolated from development seed data.
 - Verify constraints and transaction behavior that matter to dealership membership and append-only Proposed Action history.
