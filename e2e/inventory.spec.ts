@@ -73,6 +73,12 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		["mobile", 390, 844, "Photographer confirmed"],
 	] as const) {
 		await page.setViewportSize({ width, height });
+		// Wait for the media-query subscription to replace the previous trigger.
+		await expect(
+			page.getByRole(device === "desktop" ? "table" : "list", {
+				name: "Vehicles",
+			}),
+		).toBeVisible();
 		const capture = async (state: string) => {
 			if (process.env.QA_SCREENSHOTS)
 				await page.screenshot({
