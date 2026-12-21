@@ -1,101 +1,60 @@
-# Keyloop Scenario B — Inventory Action Dashboard
+# Inventory Action Dashboard
 
-Foundation for a TypeScript full-stack monolith built with TanStack Start, PostgreSQL, and Kysely.
+A Manager can find aging stock and missing listing photos, then record a Proposed Action and review its history. [Engineering handoff (PDF)](docs/handoff.pdf) · [HTTP reference](docs/api.md) · [Product spec](docs/spec.md)
 
-## Requirements
+## Fresh clone
 
-- Node.js 22 or newer
-- pnpm 9 or newer
-- Docker Compose
-
-## Start locally
+Use Node 24, pnpm 9.10.0 and Docker Compose v2 with Linux containers and `--wait`. From a clean checkout, open a shell without app environment overrides. Dependencies and public images need network access. The local demo needs no cloud account, SMTP provider or pre-existing secret.
 
 ```sh
-pnpm install
-Copy-Item .env.example .env   # PowerShell; use cp .env.example .env on macOS/Linux
-# Set BETTER_AUTH_SECRET in .env to a unique random secret (at least 32 characters).
-docker compose up -d
+pnpm install --frozen-lockfile
+node scripts/local-env.mjs
+docker compose up -d --wait
 pnpm db:setup
 pnpm dev
 ```
 
-The app runs at `http://localhost:3000`. Mailpit's web UI is at `http://localhost:8025`; SMTP listens on port `1025`. PostgreSQL listens on port `55432` with local-only development credentials from `.env.example`. Do not reuse these credentials outside local development.
+The Node command creates a private local configuration and refuses to overwrite an existing file. On Windows with a long checkout path, replace the install command with `pnpm --virtual-store-dir=node_modules/.pn --config.virtual-store-dir-max-length=40 install --frozen-lockfile`.
 
-For 500 realistic vehicles, follow the [Vietnamese demo inventory guide](docs/demo-seed.md). It uses a dedicated database and preserves the development fixtures.
+If the development ports are busy, use the [isolated walkthrough](docs/operations.md#fresh-clone-with-occupied-development-ports) in place of the Compose and startup commands.
 
-The default fixture seed creates Mekong Mobility Group, two Dealerships, two provisioned Manager identities, Toyota/Honda Make/Model/Trim reference data, three Vehicles, Dealership Memberships, and photo metadata with object keys. It does not upload images or require Cloudflare R2 credentials.
+Open http://localhost:3000 exactly as configured. Check `/api/ready` for database and auth readiness. Read the six-digit code at http://localhost:8025 (SMTP 1025). Use local credentials only on a trusted machine. Stop Vite with Ctrl+C and run `docker compose down` to retain the development volume on disk.
 
-## Manager sign-in
+### Demo accounts
 
-Use `linh.nguyen@example.test` and read the six-digit code in Mailpit. Set `BETTER_AUTH_URL` to the exact browser origin. Codes last five minutes with three attempts; each address can request three sends per minute. Sessions last eight hours. Sign-in never grants Dealership Membership.
+- `linh.nguyen@example.test` can review Mekong Mobility Can Tho and District 7.
+- `minh.tran@example.test` can review Can Tho only.
 
-`GET /api/auth` returns a Manager (id and name) or null under `manager`. Same-origin JSON POST accepts `{action: "send", email}`, `{action: "verify", email, code}` or `{action: "logout"}`. Success returns `{ok:true}`; send does not disclose registration or delivery. Errors use `{error}`: 400 invalid_input, 401 invalid_code, 403 forbidden, 429 rate_limited, 503 unavailable.
+Codes expire in five minutes with three guesses. Each address gets three sends per minute. Sessions last eight hours. An unknown address gets the same send response and cannot register.
 
-For integration checks, use a separate PowerShell session with Compose running and the local .env configured. The suite clears only authentication state in the dedicated test database.
+`pnpm db:setup` runs `pnpm db:migrate` and `pnpm db:seed` on inventory (55432). Stable IDs keep three Vehicles on repeat runs and preserve revoked memberships. Fixtures include photo metadata only. For pagination with 500 Vehicles and local images use the [separate demo database](docs/demo-seed.md).
 
-```powershell
-docker compose exec -T postgres createdb -U inventory inventory_test # once
-$env:DATABASE_URL = 'postgres://inventory:inventory@127.0.0.1:55432/inventory_test'
-pnpm db:setup
-pnpm test:auth
-```
+## Architecture and trade-offs
 
-## Database commands
+TanStack Start serves React and the oRPC API in one TypeScript application. Keeping modules together simplifies local startup and transactions but couples releases. Kysely migrations keep PostgreSQL semantics consistent across environments at the cost of running Docker. Email OTP depends on mailbox access. Every inventory operation checks current Dealership Membership independently.
 
-```sh
-pnpm db:migrate
-pnpm db:seed
-pnpm db:setup
-```
+See [architecture and operations](docs/operations.md), [database design](docs/database-design.md) and [decisions](docs/adr/).
 
-The database package owns versioned Kysely migrations in `packages/database/src/migrations`. Seed writes use stable IDs and conflict handling so rerunning the seed does not duplicate rows.
+## API
 
-## Health endpoints
+Use same-origin JSON `POST /api/auth` to send and verify a code. With the session cookie, GET `/api/v1/dealerships`, then GET `/api/v1/inventory?dealershipId=<uuid>`. GET or POST `/api/v1/proposed-actions` to inspect or append decisions. Repeating a write appends another entry. Missing sessions return 401 and unassigned Dealerships return 403. See [request bodies, filters and errors](docs/api.md) and [live OpenAPI](http://localhost:3000/api/v1/openapi.json).
 
-- `GET /api/health` reports application liveness.
-- `GET /api/ready` returns HTTP 503 if PostgreSQL is unavailable or authentication configuration is invalid. It does not probe SMTP delivery.
+## Verification
 
-## Quality scripts
-
-```sh
-pnpm typecheck
-pnpm lint
-pnpm format:check
-pnpm build
-```
-
-## Architecture and design
-
-See [the approved product and architecture spec](docs/spec.md), [database design and ERD](docs/database-design.md), [testing strategy](docs/testing-strategy.md), and [ADRs](docs/adr/).
-
-## Inventory API
-
-Read the generated contract at [GET /api/v1/openapi.json](http://localhost:3000/api/v1/openapi.json). After OTP sign-in, send the session cookie with each request.
-
-- `/api/v1/dealerships` lists current Dealership Memberships.
-- `/api/v1/inventory?dealershipId=<uuid>&page=1&pageSize=25` returns Vehicles oldest first, signal reasons, photo IDs and the latest Proposed Action (newest timestamp, then greatest ID) or null. The response includes unfiltered Dealership totals (including sold Vehicles in the total) and Make/Model choices. Use `search` for literal case-insensitive stock number, Make, Model or Trim text (1-100 characters). Combine `status`, `makeId`, `modelId`, `agingOnly` and `missingPhotosOnly` once each. Flags accept literal `true` or `false`.
-
-- `GET /api/v1/proposed-actions?dealershipId=<uuid>&vehicleId=<uuid>` returns 200 with an array (empty for no decisions), newest first by PostgreSQL timestamp then UUID descending. Each entry has `id`, `managerId`, current `managerName`, `status`, nullable `note` and UTC `createdAt`. The first entry matches inventory’s latest proposal.
-- `POST /api/v1/proposed-actions` requires the configured application Origin, JSON content type and no query string. Example body follows.
-
-```json
-{"dealershipId":"00000000-0000-4000-8000-000000000011","vehicleId":"00000000-0000-4000-8000-000000000088","status":"proposed","note":"Review photos"}
-```
-
-Supply actual IDs from inventory. Each decision may use `proposed`, `in_progress`, `completed` or `dismissed` independently. Omit the note for null, or provide nonblank text of at most 1000 UTF-16 code units before trimming (valid Unicode without NUL). Extra fields are rejected. Each successful POST returns 200 with a new entry, even for identical replays. Check history before retrying an uncertain write. The session supplies the actor and PostgreSQL supplies the timestamp and ID. Membership and Vehicle scope are locked in the transaction. Migration 009 blocks UPDATE, DELETE and TRUNCATE on history. No Vehicle fields change.
-
-Errors use `{error}` with 400 invalid_input, 401 unauthorized, 403 forbidden for both unknown and unassigned Dealerships or an invalid write Origin, 404 not_found for unknown routes or Vehicles outside the authorized scope and 500 internal_error. Empty pages return 200. Replays append a new decision without a 409 conflict.
-
-Run `pnpm test:inventory` then `pnpm test:actions` and `pnpm test:api` after the sign-in integration commands above. Run suites sequentially because the API and auth tests reset the same test session tables. The API suite captures OTP delivery in-process and verifies real cookie sessions against Compose PostgreSQL.
-
-## Inventory browser checks
-
-With Compose running and the sign-in test environment above set to `inventory_test`, run the following after the API suite. Supply a unique local `BETTER_AUTH_SECRET` of at least 32 characters. Playwright starts the production build on 127.0.0.1:3195, uses local Mailpit, and removes its temporary Vehicles after the test. Run suites sequentially. Inventory, API and browser suites recover their own interrupted fixture changes in inventory_test before running. API and browser tests also clear test sessions, verifications and OTP limits. Normal seeding preserves revoked memberships.
+After the frozen install, run these commands from the root. On Linux add `--with-deps` to the browser install if system dependencies are missing.
 
 ```sh
 pnpm exec playwright install chromium --only-shell
-pnpm build
-pnpm test:browser
+pnpm verify
 ```
 
-The component suite runs as part of `pnpm test:inventory`. For demo seed regression use the separate `inventory_demo_test` database as described in the [demo guide](docs/demo-seed.md).
+The [PR workflow](.github/workflows/verify.yml) runs the same sequence. Reserve ports 55433, 1026, 8026 and 3195. Run one verification at a time per host. No .env is needed. The runner generates a secret, recreates only the inventory-qa project and removes it on exit. See [test order and troubleshooting](docs/operations.md) and [coverage strategy](docs/testing-strategy.md).
+
+## Seven-minute demo
+
+1. **0–1 min** Sign in as Linh with Mailpit off camera. Explain why authentication and Dealership Membership are separate.
+2. **1–2 min** Find CT-2001 in Can Tho. Switch to District 7 and compare totals. Show Aging only and explain day 91 in the Dealership timezone.
+3. **2–3 min** Reset filters, select Missing photos only and search Corolla. Open Q7-1002 and read the signal reason.
+4. **3–5 min** Record Proposed with “Schedule photos”, then In progress with “Studio booked”. Reopen the Vehicle, compare author and timestamps, and confirm the stock status and price are unchanged.
+5. **5–6 min** Narrow the window to show cards. Close the dialog with Escape and show focus returning to the review button.
+6. **6–7 min** Sign out and sign in as Minh. Show the single Dealership. Request `/api/v1/inventory?dealershipId=00000000-0000-4000-8000-000000000011` in the same browser and explain the 403. Finish with the OpenAPI contract and the PR check.
