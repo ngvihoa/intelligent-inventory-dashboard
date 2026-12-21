@@ -8,9 +8,18 @@ Stock age counts calendar dates from day zero in the Dealership timezone. Aging 
 
 PostgreSQL locks membership and Vehicle scope when recording a Proposed Action. Append-only history makes repeated decisions auditable but requires checking an ambiguous write before retrying. Shared catalog data reduces duplication. External photo files avoid database bloat, with separate recovery for interrupted writes. See [storage recovery](demo-seed.md).
 
+## Startup checks
+
+- Run commands from the directory containing `docker-compose.yml` and `package.json`. Check `node -v`, `pnpm -v`, `docker info`, `docker compose version` and `docker compose config --quiet`. If Docker cannot connect, start Docker Desktop and wait for the Linux engine. Use a Compose version supporting `up --wait`.
+- If pnpm is missing, run `npm install -g pnpm@9.10.0`. If PowerShell blocks script shims, use `npm.cmd` and `pnpm.cmd` or run the same commands in CMD. For long Windows paths, use `pnpm --virtual-store-dir=node_modules/.pn --config.virtual-store-dir-max-length=40 install --frozen-lockfile`.
+- `node scripts/local-env.mjs` creates a random local secret once. If the file already exists, check it against `.env.example` without overwriting credentials. Clear stale shell overrides. Use `http://localhost:3000` as the exact browser and authentication origin.
+- `docker compose ps` should show healthy postgres (55432) and mailpit (1025 and 8025). Check `docker compose ls` for a second checkout using those ports. An orphan warning can refer to an older app container. Check the running services before removing anything.
+- Keep port 3000 free for the app. Run `pnpm db:setup` and `pnpm dev` separately from Compose. On later starts use `docker compose up -d --wait`, then `pnpm dev`. Apply new migrations with `pnpm db:migrate`.
+- Verification reserves 55433, 1026, 8026 and 3195. On Linux, install missing browser dependencies with `pnpm exec playwright install --with-deps chromium --only-shell`.
+
 ## Fresh clone with occupied development ports
 
-Follow the README install and .env generation steps. For a disposable walkthrough, replace the development startup commands with the following in PowerShell. Use a new clone and stop this stack before verification. This uses the same fixtures and Mailpit on separate ports.
+Follow the README install and .env generation steps. Port 3000 must still be free. For a disposable walkthrough, replace the development startup commands with the following in PowerShell. Use a new clone and stop this stack before verification. This uses the same fixtures and Mailpit on separate ports.
 
 ```powershell
 docker compose -p inventory-walk -f compose.test.yml up -d --wait

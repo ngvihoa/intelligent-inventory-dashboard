@@ -67,4 +67,4 @@ The seed verifies writes before committing photo metadata. A retry with identica
 
 ## Automated verification
 
-Run [the isolated regression](../README.md#verification). The seed suite replaces demo stock only in `inventory_demo_test`.
+Run [the isolated regression](../README.md#build-and-test). The seed suite replaces demo stock only in `inventory_demo_test`.
