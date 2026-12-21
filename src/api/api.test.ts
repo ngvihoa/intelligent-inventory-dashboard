@@ -559,3 +559,42 @@ it("appends every replay, retains attribution after reconnect and preserves all 
 		await recoverFixtures();
 	}
 });
+
+it("serves local Swagger UI and documents protected photo reads", async () => {
+	const docs = await api({
+		request: new Request("http://localhost:3000/api/v1/docs"),
+	});
+	expect(docs.status).toBe(200);
+	expect(await docs.text()).toContain("/api/v1/openapi.json");
+	const doc = await get("/openapi.json", "");
+	expect(
+		doc.paths["/vehicle-photo"].get.responses[200].content["image/webp"],
+	).toBeTruthy();
+});
+
+it("only returns photo bytes within the signed-in Manager's Vehicle scope", async () => {
+	const page = await get(inventory);
+	const vehicle = page.vehicles.find(
+		(v: { photoIds: string[] }) => v.photoIds.length,
+	);
+	const path = `/vehicle-photo?dealershipId=${id(11)}&vehicleId=${vehicle.id}&photoId=${vehicle.photoIds[0]}&variant=thumbnail`;
+	await get(path, "", 401);
+	await get(path, minh, 403);
+	await get(path.replace(vehicle.id, id(62)), linh, 403);
+	await get(`${path}&variant=full`, linh, 400);
+	await get(`${path}&key=other`, linh, 400);
+	for (const variant of ["thumbnail", "full"]) {
+		const response = await api({
+			request: new Request(
+				`http://localhost:3000/api/v1${path.replace("thumbnail", variant)}`,
+				{ headers: { cookie: linh } },
+			),
+		});
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("no-store");
+		expect(response.headers.get("content-type")).toBe("image/webp");
+		expect(
+			Buffer.from(await response.arrayBuffer()).toString("ascii", 8, 12),
+		).toBe("WEBP");
+	}
+});

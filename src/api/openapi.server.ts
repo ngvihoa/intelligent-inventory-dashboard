@@ -60,5 +60,38 @@ export async function document(prefix: string, errors: Record<number, string>) {
 			}
 		}
 	}
+	doc.paths ??= {};
+	doc.paths["/vehicle-photo"] = {
+		get: {
+			summary: "View a Vehicle photo",
+			description:
+				"Requires current Dealership Membership. Remote storage redirects to a short-lived signed URL.",
+			parameters: ["dealershipId", "vehicleId", "photoId", "variant"].map(
+				(name) => ({
+					name,
+					in: "query" as const,
+					required: true,
+					schema:
+						name === "variant"
+							? { type: "string" as const, enum: ["thumbnail", "full"] }
+							: { type: "string" as const, format: "uuid" },
+				}),
+			),
+			responses: {
+				200: {
+					description: "Vehicle image",
+					content: {
+						"image/webp": { schema: { type: "string", format: "binary" } },
+					},
+				},
+				302: { description: "Temporary redirect to image storage" },
+				400: { description: descriptions[400] },
+				401: { description: descriptions[401] },
+				403: { description: "Photo outside authorized scope" },
+				404: { description: "Image file unavailable" },
+				500: { description: descriptions[500] },
+			},
+		},
+	};
 	return doc;
 }
