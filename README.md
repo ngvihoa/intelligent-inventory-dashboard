@@ -37,7 +37,13 @@ See [architecture and operations](docs/operations.md), [database design](docs/da
 
 ## API
 
+Open [Swagger UI](http://localhost:3000/api/v1/docs) or choose **API docs** in the header. Sign in on the dashboard in the same browser first. Under GET /dealerships choose **Try it out** and **Execute**, then copy an assigned ID into GET /inventory. POST requests record real decisions in the selected database.
+
 Use same-origin JSON `POST /api/auth` to send and verify a code. With the session cookie, GET `/api/v1/dealerships`, then GET `/api/v1/inventory?dealershipId=<uuid>`. GET or POST `/api/v1/proposed-actions` to inspect or append decisions. Repeating a write appends another entry. Missing sessions return 401 and unassigned Dealerships return 403. See [request bodies, filters and errors](docs/api.md) and [live OpenAPI](http://localhost:3000/api/v1/openapi.json).
+
+### Vehicle photos
+
+The dashboard uses bundled model illustrations for the Camry and Civic fixtures. The Corolla demonstrates a missing listing photo. Choose a thumbnail in the inventory list to view larger images. GET `/api/v1/vehicle-photo` requires the session cookie and exactly one each of `dealershipId`, `vehicleId`, `photoId` and `variant` (thumbnail or full). Use the ordered photo IDs returned by inventory. The server verifies current membership and the Vehicle/photo relationship before sending WebP bytes or redirecting to a temporary signed URL. Do not share that URL. Missing local files return 404 and unauthorized scopes return 403.
 
 ## Verification
 

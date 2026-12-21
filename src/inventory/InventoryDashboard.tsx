@@ -1,4 +1,12 @@
 import type { InferRouterOutputs } from "@orpc/server";
+import {
+	Building2,
+	CarFront,
+	Clock3,
+	ImageOff,
+	RotateCcw,
+	Search,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import type { router } from "../api/router.server";
 import { Failure, useRead } from "./Read";
@@ -22,21 +30,24 @@ export function InventoryDashboard() {
 	const dealershipId = selected || data[0].id;
 	return (
 		<section className="mt-5 space-y-5 tabular-nums">
-			<h2 className="text-xl font-semibold">Inventory review</h2>
-			<label className="block max-w-md font-semibold">
-				Dealership
-				<select
-					className="field"
-					value={dealershipId}
-					onChange={(e) => select(e.target.value)}
-				>
-					{data.map((d) => (
-						<option key={d.id} value={d.id}>
-							{d.name}
-						</option>
-					))}
-				</select>
-			</label>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h2 className="text-2xl font-bold tracking-tight">Vehicle inventory</h2>
+				<label className="branch">
+					<Building2 size={18} />
+					<span className="sr-only">Dealership</span>
+					<select
+						className="field"
+						value={dealershipId}
+						onChange={(e) => select(e.target.value)}
+					>
+						{data.map((d) => (
+							<option key={d.id} value={d.id}>
+								{d.name}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
 			<Review key={dealershipId} dealershipId={dealershipId} />
 		</section>
 	);
@@ -92,19 +103,20 @@ function Review({ dealershipId }: { dealershipId: string }) {
 	const makes = new Map(catalog.map((c) => [c.makeId, c.make]));
 	return (
 		<>
-			<dl
-				aria-label="Dealership totals"
-				className="grid grid-cols-3 divide-x rounded-lg border bg-surface"
-			>
+			<dl aria-label="Dealership totals" className="totals">
 				{(
 					[
-						["Total vehicles", summary.total],
-						["Aging vehicles", summary.aging],
-						["Missing photos", summary.missingPhotos],
+						["Total vehicles", summary.total, CarFront],
+						["Aging vehicles", summary.aging, Clock3],
+						["Missing photos", summary.missingPhotos, ImageOff],
 					] as const
-				).map(([title, count]) => (
-					<div key={title} className="p-3 sm:p-5">
-						<dt className="text-sm text-muted">{title}</dt>
+				).map(([title, count, Icon]) => (
+					<div key={title}>
+						<dt>
+							<Icon size={21} />
+							{title}
+						</dt>
+
 						<dd className="text-2xl font-bold">{count}</dd>
 					</div>
 				))}
@@ -112,19 +124,25 @@ function Review({ dealershipId }: { dealershipId: string }) {
 			{summary.total === 0 ? (
 				<output>No vehicles at this dealership.</output>
 			) : (
-				<>
+				<div className="inventory-panel">
 					<fieldset className="grid gap-3 text-sm font-medium sm:grid-cols-2 lg:grid-cols-5">
 						<legend className="sr-only">Inventory filters</legend>
 						<label className="lg:col-span-2">
 							Search inventory
-							<input
-								className="field"
-								type="search"
-								placeholder="Stock number, make, model or trim"
-								maxLength={100}
-								value={draft}
-								onChange={(e) => setDraft(e.target.value)}
-							/>
+							<div className="relative">
+								<Search
+									className="absolute left-3 top-3 text-muted"
+									size={17}
+								/>
+								<input
+									className="field search"
+									type="search"
+									placeholder="Stock number, make, model or trim"
+									maxLength={100}
+									value={draft}
+									onChange={(e) => setDraft(e.target.value)}
+								/>{" "}
+							</div>
 						</label>
 						<label>
 							Stock status
@@ -194,9 +212,10 @@ function Review({ dealershipId }: { dealershipId: string }) {
 							</label>
 							<button
 								type="button"
-								className="text-primary underline"
+								className="ml-auto flex items-center gap-1.5 text-primary hover:underline"
 								onClick={() => change(initial)}
 							>
+								<RotateCcw size={14} />
 								Reset filters
 							</button>
 						</div>
@@ -236,7 +255,7 @@ function Review({ dealershipId }: { dealershipId: string }) {
 							Next
 						</button>
 					</nav>
-				</>
+				</div>
 			)}
 		</>
 	);

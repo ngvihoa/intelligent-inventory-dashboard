@@ -435,3 +435,32 @@ it("submits once, prevents cancellation during save and reopens after native clo
 	await user.click(open);
 	await screen.findByRole("dialog");
 });
+
+it("loads thumbnails, switches full images and recovers from missing files", async () => {
+	const user = setup((params) =>
+		Response.json(
+			params.has("vehicleId")
+				? []
+				: {
+						...page,
+						vehicles: [
+							{
+								...page.vehicles[0],
+								photoIds: ["p1", "p2"],
+								missingPhotos: null,
+							},
+						],
+					},
+		),
+	);
+	const open = await screen.findByText("Review actions");
+	const thumb = screen.getByRole("presentation");
+	expect(thumb.getAttribute("src")).toContain("photoId=p1&variant=thumbnail");
+	fireEvent.error(thumb);
+	expect(screen.getByText("Unavailable", { selector: "span" })).toBeTruthy();
+	await user.click(open);
+	await user.click(screen.getByRole("button", { name: "Photo 2" }));
+	expect(screen.getByRole("img").getAttribute("src")).toContain(
+		"photoId=p2&variant=full",
+	);
+});

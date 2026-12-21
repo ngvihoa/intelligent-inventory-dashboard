@@ -1,3 +1,4 @@
+import { BookOpen, CarFront, CircleUserRound, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { InventoryDashboard } from "../inventory/InventoryDashboard";
 
@@ -69,22 +70,61 @@ export function ManagerSignIn() {
 	if (manager === undefined) return <output>Checking session…</output>;
 	return (
 		<>
-			<form
-				className={
-					manager
-						? "flex flex-wrap items-center justify-between gap-3"
-						: "mx-auto max-w-md space-y-4"
-				}
-				onSubmit={(event) => {
-					event.preventDefault();
-					void submit(new FormData(event.currentTarget));
-				}}
-			>
-				<h2 className="text-lg font-semibold">
-					{manager ? `Signed in as ${manager}` : "Manager sign-in"}
-				</h2>
-				{!manager &&
-					(email ? (
+			<header className="topbar">
+				<div className="shell flex items-center justify-between gap-3">
+					<h1 className="flex items-center gap-2 font-semibold tracking-tight">
+						<CarFront size={26} />
+						Inventory<span className="hidden sm:inline">Dashboard</span>
+					</h1>
+					<div className="flex items-center gap-4">
+						<a
+							href="/api/v1/docs"
+							className="flex items-center gap-2 text-sm"
+							aria-label="API docs"
+						>
+							<BookOpen size={17} />
+							<span className="hidden sm:inline">API docs</span>
+						</a>
+						{manager && (
+							<form
+								onSubmit={(event) => {
+									event.preventDefault();
+									void submit(new FormData(event.currentTarget));
+								}}
+								className="flex items-center gap-4 border-l border-white/25 pl-4 text-sm"
+							>
+								<span className="hidden items-center gap-2 sm:flex">
+									<CircleUserRound size={19} />
+									{manager}
+								</span>
+								<button
+									type="submit"
+									disabled={busy}
+									className="flex items-center gap-2"
+								>
+									<LogOut size={16} />
+									Sign out
+								</button>
+							</form>
+						)}
+					</div>
+				</div>
+			</header>
+			{manager && error && (
+				<p role="alert" className="shell text-destructive">
+					{error}
+				</p>
+			)}
+			{!manager && (
+				<form
+					className="mx-auto mt-16 max-w-md space-y-4 rounded-xl border bg-surface p-7 shadow-sm"
+					onSubmit={(event) => {
+						event.preventDefault();
+						void submit(new FormData(event.currentTarget));
+					}}
+				>
+					<h2 className="text-lg font-semibold">Manager sign-in</h2>
+					{email ? (
 						<>
 							<p>
 								If {email} is registered, check your inbox for a code. It
@@ -120,40 +160,39 @@ export function ManagerSignIn() {
 								required
 							/>
 						</label>
-					))}
-				{error && (
-					<p className="text-destructive" role="alert">
-						{error}
-					</p>
-				)}
-				<button
-					className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60"
-					disabled={busy}
-					type="submit"
-				>
-					{busy
-						? "Please wait…"
-						: manager
-							? "Sign out"
-							: email
-								? "Sign in"
-								: "Send code"}
-				</button>
-				{email && (
+					)}
+					{error && (
+						<p className="text-destructive" role="alert">
+							{error}
+						</p>
+					)}
 					<button
-						type="button"
+						className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60"
 						disabled={busy}
-						className="ml-4 underline"
-						onClick={() => {
-							setEmail("");
-							setError("");
-						}}
+						type="submit"
 					>
-						Request another code
+						{busy ? "Please wait…" : email ? "Sign in" : "Send code"}
 					</button>
-				)}
-			</form>
-			{manager && <InventoryDashboard />}
+					{email && (
+						<button
+							type="button"
+							disabled={busy}
+							className="ml-4 underline"
+							onClick={() => {
+								setEmail("");
+								setError("");
+							}}
+						>
+							Request another code
+						</button>
+					)}
+				</form>
+			)}
+			{manager && (
+				<div className="shell">
+					<InventoryDashboard />
+				</div>
+			)}
 		</>
 	);
 }

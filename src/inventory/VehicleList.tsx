@@ -3,14 +3,21 @@ import { cn } from "../cn";
 import { ActionForm } from "./ActionForm";
 import type { Inventory } from "./InventoryDashboard";
 import { Failure, useRead } from "./Read";
+import { VehiclePhoto } from "./VehiclePhoto";
 
 function fields(v: Inventory["vehicles"][number]) {
 	return {
-		"Stock status": {
-			in_stock: "In stock",
-			reserved: "Reserved",
-			sold: "Sold",
-		}[v.status],
+		"Stock status": (
+			<span className={`stock-state ${v.status}`}>
+				{
+					{
+						in_stock: "In stock",
+						reserved: "Reserved",
+						sold: "Sold",
+					}[v.status]
+				}
+			</span>
+		),
 		"Days in stock": v.daysInStock ?? "Unknown",
 		"Asking price": v.askingPrice
 			? `${BigInt(v.askingPrice).toLocaleString()} ₫`
@@ -23,14 +30,9 @@ function fields(v: Inventory["vehicles"][number]) {
 					</p>
 				)}
 				<p className="text-muted">
-					{v.missingPhotos ? (
-						<>
-							<span aria-hidden="true">▧ </span>
-							{v.missingPhotos.reason}
-						</>
-					) : (
-						`Photos · ${v.photoIds.length}`
-					)}
+					{v.missingPhotos
+						? v.missingPhotos.reason
+						: `Photos · ${v.photoIds.length}`}
 				</p>
 			</div>
 		),
@@ -71,7 +73,20 @@ export function VehicleList({
 	);
 	const rows = vehicles.map((v) => ({
 		id: v.id,
-		style: cn("border bg-surface", v.aging && "border-l-4 border-l-warning"),
+		style: cn("vehicle-row", v.aging && "aging-row"),
+		photo: v.photoIds.length ? (
+			<button
+				type="button"
+				className="shrink-0 rounded-lg hover:ring-2 hover:ring-primary"
+				disabled={pending}
+				aria-label={`View photos for ${v.stockNumber}`}
+				onClick={() => select(v)}
+			>
+				<VehiclePhoto vehicle={v} dealershipId={dealershipId} />
+			</button>
+		) : (
+			<VehiclePhoto vehicle={v} dealershipId={dealershipId} />
+		),
 		identity: (
 			<>
 				{title(v)}{" "}
@@ -84,7 +99,7 @@ export function VehicleList({
 		trigger: (
 			<button
 				type="button"
-				className="py-2 font-semibold text-primary underline underline-offset-4"
+				className="review-button"
 				aria-label={`Review actions for ${v.stockNumber}`}
 				disabled={pending}
 				onClick={() => select(v)}
@@ -103,10 +118,12 @@ export function VehicleList({
 		<>
 			{!desktop ? (
 				<ul aria-label="Vehicles" className="space-y-3 text-sm">
-					{rows.map(({ id, style, cells, identity, trigger }) => (
+					{rows.map(({ id, style, cells, identity, trigger, photo }) => (
 						<li key={id} className={cn(style, "rounded-lg p-4")}>
-							<h3 className="font-semibold">{identity}</h3>
-							{trigger}
+							<div className="vehicle-name">
+								{photo}
+								<h3 className="font-semibold">{identity}</h3>
+							</div>
 							<dl>
 								{cells.map(([title, value]) => (
 									<div key={title} className="mt-2">
@@ -115,11 +132,12 @@ export function VehicleList({
 									</div>
 								))}
 							</dl>
+							{trigger}
 						</li>
 					))}
 				</ul>
 			) : (
-				<div className="overflow-x-auto">
+				<div className="table-wrap">
 					<table aria-label="Vehicles" className="w-full text-left text-sm">
 						<thead>
 							<tr>
@@ -137,10 +155,13 @@ export function VehicleList({
 							</tr>
 						</thead>
 						<tbody>
-							{rows.map(({ id, style, cells, identity, trigger }) => (
-								<tr key={id} className={cn(style, "align-top")}>
+							{rows.map(({ id, style, cells, identity, trigger, photo }) => (
+								<tr key={id} className={style}>
 									<th scope="row" className="p-3">
-										{identity}
+										<div className="vehicle-name">
+											{photo}
+											<span>{identity}</span>
+										</div>
 									</th>
 									{cells.map(([title, value]) => (
 										<td key={title} className="p-3">
@@ -217,7 +238,7 @@ function VehicleDetail({
 				</div>
 				<button
 					type="button"
-					className="page-button"
+					className="page-button shrink-0"
 					disabled={saving}
 					onClick={close}
 				>
@@ -225,6 +246,9 @@ function VehicleDetail({
 				</button>
 			</header>
 			<div className="space-y-4 p-4 sm:p-6">
+				{vehicle.photoIds.length > 0 && (
+					<VehiclePhoto large vehicle={vehicle} dealershipId={dealershipId} />
+				)}
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					{info["Signals & photos"]}
 					{!vehicle.aging && <p>Days in stock · {info["Days in stock"]}</p>}

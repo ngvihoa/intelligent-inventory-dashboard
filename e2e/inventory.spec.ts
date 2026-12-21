@@ -53,7 +53,27 @@ test("review assigned inventory on desktop and by keyboard on a narrow screen", 
 		await page.getByRole("button", { name: "Sign in" }).click();
 		await expect(page.getByText("CT-2001")).toBeVisible();
 	}
+	await page.goto("/api/v1/docs");
+	await expect(page.locator(".opblock")).toHaveCount(5);
 	await signIn("linh.nguyen@example.test");
+	await expect
+		.poll(() =>
+			page
+				.locator(".vehicle-thumb img")
+				.first()
+				.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+		)
+		.toBeGreaterThan(0);
+	await page.getByRole("button", { name: "View photos for CT-2001" }).click();
+	await expect
+		.poll(() =>
+			page
+				.locator(".gallery img")
+				.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+		)
+		.toBeGreaterThan(0);
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 	const scope = { dealershipId, vehicleId: fixtures[0].id };
 	const endpoint = "/api/v1/proposed-actions";
 	const saved = await page.request.post(endpoint, {
