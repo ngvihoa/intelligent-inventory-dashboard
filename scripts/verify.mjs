@@ -49,6 +49,10 @@ try {
 		"test:browser",
 	])
 		run(`pnpm ${script}`);
+} catch (error) {
+	// Report the primary failure even if Compose teardown also fails.
+	console.error(error);
+	process.exitCode = 1;
 } finally {
 	run(`${compose} down`);
 }
