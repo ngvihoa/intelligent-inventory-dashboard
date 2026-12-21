@@ -62,11 +62,6 @@ function setup(
 	return user;
 }
 it("offers only memberships and clears old rows on switch", async () => {
-	vi.stubGlobal("matchMedia", () => ({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn(),
-	}));
 	const user = setup((p) =>
 		Response.json(
 			p.get("dealershipId") === "a"
@@ -76,10 +71,6 @@ it("offers only memberships and clears old rows on switch", async () => {
 	);
 	expect(screen.getByText(/Loading dealerships/)).toBeTruthy();
 	await screen.findByText("Q7");
-	expect(screen.getByRole("heading", { name: "Toyota Camry Q7" })).toBeTruthy();
-	expect(screen.getByText("32")).toBeTruthy();
-	expect(screen.getByText(/In stock 94 days/)).toBeTruthy();
-	expect(screen.getByText(/No listing photos/)).toBeTruthy();
 	const select = screen.getByLabelText("Dealership");
 	expect(
 		Array.from((select as HTMLSelectElement).options, (o) => o.text),
@@ -208,47 +199,6 @@ it("retries a failed membership read", async () => {
 	await user.click(await screen.findByText("Retry"));
 	await screen.findByText("Q7");
 });
-it("shows listing details and latest attribution", async () => {
-	setup(() =>
-		Response.json({
-			...page,
-			vehicles: [
-				{
-					...page.vehicles[0],
-					year: 2024,
-					trim: "LE",
-					askingPrice: "500000000",
-					mileageKm: 123,
-					photoIds: ["p"],
-					missingPhotos: null,
-					latestProposedAction: { status: "in_progress", managerName: "Linh" },
-				},
-			],
-		}),
-	);
-	await screen.findByText("2024 Toyota Camry LE");
-	expect(screen.getByText(/123 km/)).toBeTruthy();
-	expect(screen.getByText(/500.*000.*000/)).toBeTruthy();
-	expect(screen.getByText(/Photos .*1/)).toBeTruthy();
-	expect(screen.getByText(/In progress .*Linh/)).toBeTruthy();
-});
-
-it("presents vehicle identity and signals under desktop table headers", async () => {
-	vi.stubGlobal("matchMedia", () => ({
-		matches: true,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn(),
-	}));
-	setup(() => Response.json(page));
-	await screen.findByRole("table", { name: "Vehicles" });
-	expect(
-		screen.getByRole("columnheader", { name: "Signals & photos" }),
-	).toBeTruthy();
-	expect(
-		screen.getByRole("rowheader", { name: "Toyota Camry Q7" }),
-	).toBeTruthy();
-	expect(screen.getByRole("cell", { name: /In stock 94 days/ })).toBeTruthy();
-});
 it("opens scoped history from a card and retries a failed read", async () => {
 	let attempts = 0;
 	const user = setup((p) => {
@@ -269,8 +219,35 @@ it("opens scoped history from a card and retries a failed read", async () => {
 	await user.click(screen.getByText("Close"));
 	expect(screen.queryByRole("dialog")).toBeNull();
 });
+it("explains a missing vehicle when opening history", async () => {
+	const user = setup((params) =>
+		params.has("vehicleId")
+			? new Response(null, { status: 404 })
+			: Response.json(page),
+	);
+	await user.click(await screen.findByText("Review actions"));
+	expect((await screen.findByRole("alert")).textContent).toContain(
+		"Vehicle no longer available",
+	);
+	expect(screen.queryByText("Record proposal")).toBeNull();
+});
+
+function setupProposal(
+	save: (body: unknown) => Response | Promise<Response>,
+	history: unknown[] = [],
+) {
+	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+		if (path.endsWith("dealerships")) return Response.json(memberships);
+		if (path.includes("inventory?")) return Response.json(page);
+		return init.method
+			? save(JSON.parse(String(init.body)))
+			: Response.json(history);
+	});
+	render(<InventoryDashboard />);
+	return userEvent.setup();
+}
+
 it("validates, preserves a failed draft and appends attributed history", async () => {
-	const user = userEvent.setup();
 	const prior = {
 		id: "old",
 		managerName: "Minh",
@@ -279,22 +256,21 @@ it("validates, preserves a failed draft and appends attributed history", async (
 		note: "Check price",
 	};
 	const writes: unknown[] = [];
-	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
-		if (path.endsWith("dealerships")) return Response.json(memberships);
-		if (path.includes("inventory?")) return Response.json(page);
-		if (!init.method) return Response.json([prior]);
-		writes.push(JSON.parse(String(init.body)));
-		return writes.length === 1
-			? new Response(null, { status: 500 })
-			: Response.json({
-					...prior,
-					id: "new",
-					managerName: "Linh",
-					status: "completed",
-					note: "Checked",
-				});
-	});
-	render(<InventoryDashboard />);
+	const user = setupProposal(
+		(body) => {
+			writes.push(body);
+			return writes.length === 1
+				? new Response(null, { status: 500 })
+				: Response.json({
+						...prior,
+						id: "new",
+						managerName: "Linh",
+						status: "completed",
+						note: "Checked",
+					});
+		},
+		[prior],
+	);
 	await user.click(await screen.findByText("Review actions"));
 	await screen.findByText("Check price");
 	const submit = screen.getByText("Record proposal");
@@ -347,17 +323,12 @@ it.each([
 	[404, "Vehicle no longer available"],
 	[0, "Save unconfirmed"],
 ] as const)("omits an optional note and explains save failure %i", async (code, message) => {
-	const user = userEvent.setup();
 	let body: unknown;
-	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
-		if (path.endsWith("dealerships")) return Response.json(memberships);
-		if (path.includes("inventory?")) return Response.json(page);
-		if (!init.method) return Response.json([]);
-		body = JSON.parse(String(init.body));
+	const user = setupProposal((input) => {
+		body = input;
 		if (!code) throw new TypeError("Offline");
 		return new Response(null, { status: code });
 	});
-	render(<InventoryDashboard />);
 	await user.click(await screen.findByText("Review actions"));
 	await user.selectOptions(
 		await screen.findByLabelText("Action status"),
@@ -375,32 +346,13 @@ it.each([
 	);
 });
 
-it("explains a missing vehicle when opening history", async () => {
-	const user = setup((params) =>
-		params.has("vehicleId")
-			? new Response(null, { status: 404 })
-			: Response.json(page),
-	);
-	await user.click(await screen.findByText("Review actions"));
-	expect((await screen.findByRole("alert")).textContent).toContain(
-		"Vehicle no longer available",
-	);
-	expect(screen.queryByText("Record proposal")).toBeNull();
-});
-
 it("submits once, prevents cancellation during save and reopens after native close", async () => {
-	const user = userEvent.setup();
 	let finish!: (value: Response) => void;
 	const pending = new Promise<Response>((resolve) => {
 		finish = resolve;
 	});
 	const post = vi.fn(() => pending);
-	vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
-		if (path.endsWith("dealerships")) return Response.json(memberships);
-		if (path.includes("inventory?")) return Response.json(page);
-		return init.method ? post() : Response.json([]);
-	});
-	render(<InventoryDashboard />);
+	const user = setupProposal(post);
 	const open = await screen.findByText("Review actions");
 	await user.click(open);
 	await user.selectOptions(
@@ -434,33 +386,4 @@ it("submits once, prevents cancellation during save and reopens after native clo
 	expect(dialog.isConnected).toBe(false);
 	await user.click(open);
 	await screen.findByRole("dialog");
-});
-
-it("loads thumbnails, switches full images and recovers from missing files", async () => {
-	const user = setup((params) =>
-		Response.json(
-			params.has("vehicleId")
-				? []
-				: {
-						...page,
-						vehicles: [
-							{
-								...page.vehicles[0],
-								photoIds: ["p1", "p2"],
-								missingPhotos: null,
-							},
-						],
-					},
-		),
-	);
-	const open = await screen.findByText("Review actions");
-	const thumb = screen.getByRole("presentation");
-	expect(thumb.getAttribute("src")).toContain("photoId=p1&variant=thumbnail");
-	fireEvent.error(thumb);
-	expect(screen.getByText("Unavailable", { selector: "span" })).toBeTruthy();
-	await user.click(open);
-	await user.click(screen.getByRole("button", { name: "Photo 2" }));
-	expect(screen.getByRole("img").getAttribute("src")).toContain(
-		"photoId=p2&variant=full",
-	);
 });

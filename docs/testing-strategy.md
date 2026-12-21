@@ -1,6 +1,6 @@
 # Testing strategy
 
-This document turns the approved testing requirements in `docs/spec.md` into working guidance for implementation. The package manifest does not exist yet, so command names and folder conventions will be chosen when the scaffold is created; do not invent commands in documentation before then.
+Run `pnpm verify` for the isolated Compose regression. The API suites in `src/api/tests` share a PostgreSQL database and reset sessions between files, so Vitest runs files sequentially. Each Playwright journey signs in independently through Mailpit.
 
 ## Test levels and ownership
 
@@ -35,7 +35,7 @@ This document turns the approved testing requirements in `docs/spec.md` into wor
 - Run migrations and integration tests against the dedicated PostgreSQL Compose test database. Reset test data deterministically and keep it isolated from development seed data.
 - Verify constraints and transaction behavior that matter to dealership membership and append-only Proposed Action history.
 - Test invalid request schemas at the boundary, pagination/filter behavior, documented success/error shapes, and direct cross-dealership API calls.
-- For magic links, cover provisioned and unknown identities, valid use, expiration, replay, and delivery failure. Assert secrets are not exposed in responses/log assertions.
+- For email OTPs, cover provisioned and unknown identities, valid use, expiration, replay, and delivery failure. Assert secrets are not exposed in responses/log assertions.
 - For Proposed Actions, prove actor/timestamp attribution, append/read ordering, persistence after reconnect/restart, and that vehicle price/status is not changed.
 - Do not mock Kysely/repositories in tests whose claim is about SQL, constraints, transactions, or persistence.
 
@@ -44,7 +44,7 @@ This document turns the approved testing requirements in `docs/spec.md` into wor
 - Prefer accessible queries (`getByRole`, label, and visible text) in React Testing Library; assert what a Manager can see and do rather than component internals.
 - For data-driven UI, cover loading, empty, error, success, no search results, no dealership access, expired sign-in link, and failed action save as applicable to the component.
 - Keep browser tests few and high value. Use deterministic seed fixtures and assert signal reason text and action history, not styling implementation details.
-- The browser suite must include the full critical flow from magic-link email through dashboard and Proposed Action append/read, plus a direct unauthorized dealership attempt.
+- The browser suite must include the full critical flow from email OTP through dashboard and Proposed Action append/read, plus a direct unauthorized dealership attempt.
 
 ## Test data, isolation, and reliability
 
