@@ -18,7 +18,7 @@ Upsert refreshes the requested vehicle IDs. Reducing size leaves excess vehicles
 pnpm db:seed demo --size 100 --reset
 ```
 
-Reset deletes only vehicles marked demo_seeded in the local demo database. Shared catalog entries, accounts, memberships, branches and external vehicles survive. Foreign key dependencies or an unrelated vehicle ID collision roll back the transaction. Do not mix the fixture and demo profiles. The CLI requires the exact local URL. No storage credentials or network lookups are needed to generate data.
+Reset deletes only vehicles marked demo_seeded in the local demo database. Shared catalog entries, accounts, memberships, Dealerships and external vehicles survive. Foreign key dependencies or an unrelated vehicle ID collision roll back the transaction. Do not mix the fixture and demo profiles. The CLI requires the exact local URL. No storage credentials or network lookups are needed to generate data.
 
 ## Access matrix
 
@@ -31,13 +31,13 @@ Use the email OTP in Mailpit. Append @example.test to each local part.
 | manager3 | District 7 |
 | manager4 | Thủ Đức |
 | manager5 | Bình Dương |
-| manager6 | All four Mekong Mobility branches |
+| manager6 | All four Mekong Mobility Dealerships |
 | manager7 | Hà Nội |
 | manager8 | Hải Phòng |
 | manager9 | Đà Nẵng |
 | manager10 | Nha Trang |
 | manager11 | Hà Nội, Hải Phòng |
-| manager12 | All four Horizon Auto branches |
+| manager12 | All four Horizon Auto Dealerships |
 
 Branch contacts and street numbers are fictional. The [government directory](https://xaydungchinhsach.chinhphu.vn/danh-sach-3321-don-vi-hanh-chinh-cap-xa-tai-34-tinh-thanh-sau-sap-xep-sap-nhap-119250710102358656.htm) provides geographic context. Branch names can retain familiar local names.
 

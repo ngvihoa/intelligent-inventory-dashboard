@@ -23,22 +23,38 @@ Follow the README install and .env generation steps. Port 3000 must still be fre
 
 ```powershell
 docker compose -p inventory-walk -f compose.test.yml up -d --wait
-$env:DATABASE_URL = 'postgres://inventory:inventory@127.0.0.1:55433/inventory_test'
+$env:DATABASE_URL='postgres://inventory:inventory@127.0.0.1:55433/inventory_test'
 $env:SMTP_HOST = '127.0.0.1'
 $env:SMTP_PORT = '1026'
 pnpm db:setup
 pnpm dev
 ```
 
-Open http://localhost:3000 and read mail at http://127.0.0.1:8026. After Ctrl+C run `docker compose -p inventory-walk -f compose.test.yml down` and close the shell. Stopping PostgreSQL discards this database.
+Open [the dashboard](http://localhost:3000) and read the code in [Mailpit on port 8026](http://127.0.0.1:8026).
+
+## Confirm access boundaries
+
+As linh.nguyen@example.test, select District 7. Open Q7-1001 and record an action. Reload, select District 7 again and reopen the same Vehicle to check history.
+
+Sign out and use minh.tran@example.test. Only Can Tho should be available. A [District 7 inventory request](http://localhost:3000/api/v1/inventory?dealershipId=00000000-0000-4000-8000-000000000011) must return HTTP 403.
+
+## Stop before verification
+
+Press Ctrl+C, run the command below and close this shell. The disposable database is removed. Verification reuses these ports.
+
+```sh
+docker compose -p inventory-walk -f compose.test.yml down
+```
 
 ## Regression order
 
-Run `pnpm verify` after the README browser install. The runner waits for both containers and stops at the first failed command.
+The runner reserves ports 55433, 1026, 8026 and 3195. It waits for both containers and stops at the first failed command.
 
 - On inventory_demo_test, `pnpm db:migrate` precedes `pnpm test:seed` for catalog, media and deterministic demo data.
 - On inventory_test, `pnpm db:setup` migrates and seeds fixtures. Run `pnpm test:auth`, `pnpm test:inventory` (including React Testing Library), `pnpm test:actions` and `pnpm test:api` serially because they share fixtures and session state.
 - Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm check` and `pnpm build`. Finally `pnpm test:browser` starts the production server on 127.0.0.1:3195 and exercises Mailpit OTP, access denial, filtering, pagination and history in Chromium.
+
+## Capturing evidence
 
 Set QA_LOG_DIR and QA_SCREENSHOTS to separate absolute directories outside the checkout for per-command logs and signed-in desktop/mobile captures. Use a new directory per revision. Keep evidence private and inspect it for secrets before sharing. After interruption run `docker compose -p inventory-qa -f compose.test.yml down` before retrying.
 
@@ -50,4 +66,4 @@ For a slow list, record the filter, page, dataset size and repeated request timi
 
 ## Regenerate the handoff
 
-The checked-in PDF needs no runtime dependency. To rebuild it from the root with Python 3.12, install ReportLab with `python -m pip install reportlab` and run `python scripts/handoff.py`. Inspect all six pages after changing the source Markdown.
+The checked-in PDF needs no runtime dependency. To rebuild it from the root with Python 3.12, install ReportLab with `python -m pip install reportlab` and run `python scripts/handoff.py`. The desktop capture in `docs/assets/handoff/` uses an isolated 500-vehicle demo at 1024 × 800. The 390 × 844 mobile history capture uses the dedicated Chromium test fixtures at `7097888`. Capture the mobile test with `QA_SCREENSHOTS`. Check both images for sensitive data. Render and inspect each page after rebuilding.
